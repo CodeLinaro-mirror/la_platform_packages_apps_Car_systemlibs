@@ -16,13 +16,21 @@
 
 package com.android.car.scalableui.model
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.car.scalableui.Flags
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 @RunWith(AndroidJUnit4::class)
 class HunStateTest {
+
+    @get:Rule
+    val mSetFlagsRule = SetFlagsRule()
 
     @Test
     fun builder_buildsCorrectly() {
@@ -46,5 +54,14 @@ class HunStateTest {
         assertEquals(panelId, hunState.id)
         assertEquals(displayId, hunState.displayId)
         assertEquals(variant1, hunState.currentVariant)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun setMainDisplayConfig() {
+        val builder = HunState.Builder("id", PanelType.HUN)
+        builder.setMainDisplayConfig(true)
+        val hunState = builder.build()
+        assertTrue(hunState.isMainDisplayConfig)
     }
 }

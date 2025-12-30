@@ -28,6 +28,8 @@ import android.view.Display;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.car.scalableui.loader.xml.ParserEnv;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,6 +41,9 @@ public final class ParserUtils {
     public static final String DP = "dp";
     public static final String PERCENT = "%";
     public static final String PIXEL = "px";
+
+    /** Value for main display ID. */
+    public static final String MAIN_DISPLAY_ID_VALUE = "MAIN";
 
     private ParserUtils() {
         // No instantiation
@@ -165,6 +170,44 @@ public final class ParserUtils {
             }
         }
         return id;
+    }
+
+    /** Result of parsing display configuration. */
+    public static final class DisplayConfig {
+        public final int displayId;
+        public final boolean isMainDisplayConfig;
+
+        public DisplayConfig(int displayId, boolean isMainDisplayConfig) {
+            this.displayId = displayId;
+            this.isMainDisplayConfig = isMainDisplayConfig;
+        }
+    }
+
+    /**
+     * Parses the main display configuration from the given string.
+     *
+     * @param env          The parser environment.
+     * @param displayIdStr The display ID string to parse.
+     * @return The parsed display configuration.
+     */
+    @NonNull
+    public static DisplayConfig parseMainDisplayConfig(
+            @NonNull ParserEnv env, @Nullable String displayIdStr) {
+        int mainDisplayId = env.getDisplayId();
+        int displayId;
+        boolean isMainDisplayConfig = false;
+
+        if (displayIdStr == null) {
+            displayId = mainDisplayId;
+        } else if (MAIN_DISPLAY_ID_VALUE.equalsIgnoreCase(displayIdStr.trim())) {
+            displayId = mainDisplayId;
+            isMainDisplayConfig = true;
+        } else {
+            displayId =
+                    env.getValueParser()
+                            .parseInteger(env.getContext(), displayIdStr, mainDisplayId);
+        }
+        return new DisplayConfig(displayId, isMainDisplayConfig);
     }
 
     /** Helper to get DisplayMetrics for a given displayId. */

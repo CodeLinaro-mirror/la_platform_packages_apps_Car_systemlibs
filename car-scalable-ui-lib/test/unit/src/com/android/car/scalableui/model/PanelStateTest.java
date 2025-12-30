@@ -25,13 +25,16 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.XmlModelLoader;
 import com.android.car.scalableui.unit.R;
 
@@ -47,6 +50,9 @@ public class PanelStateTest {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String TEST_PANEL_ID = "TEST_PANEL_ID";
     private static final String VARIANT1 = "variant1";
@@ -382,5 +388,14 @@ public class PanelStateTest {
         panelState3.addVariant(variant1);
 
         assertThat(panelState1.matches(panelState3)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    public void testSetMainDisplayConfig() {
+        PanelState panelState = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setMainDisplayConfig(true)
+                .build();
+        assertThat(panelState.isMainDisplayConfig()).isTrue();
     }
 }
