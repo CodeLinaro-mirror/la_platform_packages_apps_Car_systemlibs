@@ -169,4 +169,26 @@ public class KeyFrameVariantParserTest {
         kfv.setFraction(1.0f);
         // We know it didn't throw an exception resolving parent and the keyframe variant.
     }
+
+    @Test
+    public void testParseKeyFrameVariant_withChildTag()
+            throws XmlPullParserException, IOException {
+        String xml =
+                "<KeyFrameVariant id=\"kfv_visibility\" visibility=\"true\">"
+                        + "<Visibility visible=\"false\" />"
+                        + "</KeyFrameVariant>";
+
+        mParserEnv.getRegistry().registerChildParser(
+                Variant.Builder.class, "Visibility", new VisibilityParser());
+
+        XmlPullParser parser = Xml.newPullParser();
+        parser.setInput(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), null);
+        parser.nextTag();
+
+        mParser.parse(mParserEnv, parser, mPanelState);
+
+        KeyFrameVariant kfv = (KeyFrameVariant) mPanelState.getVariant("kfv_visibility");
+        assertThat(kfv).isNotNull();
+        assertThat(kfv.isVisible()).isFalse();
+    }
 }

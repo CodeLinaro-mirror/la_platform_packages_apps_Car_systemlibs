@@ -83,7 +83,13 @@ public class KeyFrameVariantParser implements XmlChildParser<PanelState> {
             if (name.equals(KEY_FRAME_TAG)) {
                 builder.addKeyFrame(parseKeyFrame(env, parser, parent));
             } else {
-                XmlPullParserHelper.throwIfUnknownTag(parser);
+                XmlChildParser<Variant.Builder> childParser =
+                        env.getRegistry().getChildParser(Variant.Builder.class, name);
+                if (childParser != null) {
+                    childParser.parse(env, parser, builder);
+                } else {
+                    XmlPullParserHelper.throwIfUnknownTag(parser);
+                }
             }
         }
         parent.addVariant(builder.build(parent));
