@@ -21,11 +21,16 @@ import android.content.res.XmlResourceParser
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.car.scalableui.loader.xml.parser.TagParser
+import com.android.car.scalableui.model.ExternalConfig
+import org.junit.Assert
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
@@ -34,6 +39,9 @@ import org.xmlpull.v1.XmlPullParser
 
 @RunWith(AndroidJUnit4::class)
 class XmlModelLoaderTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     private lateinit var context: Context
     private lateinit var loader: XmlModelLoader
@@ -82,5 +90,34 @@ class XmlModelLoaderTest {
 
         // Verify parseTag was called
         verify(mockTagParser).parseTag(any(), eq(mockParser))
+    }
+
+    @Test
+    fun createExternalConfig_withFilePath_succeeds() {
+        val tempFile = tempFolder.newFile("test_config.xml")
+        tempFile.writeText("<ExternalConfig></ExternalConfig>")
+
+        @Suppress("UNCHECKED_CAST")
+        val mockTagParser = mock(TagParser::class.java) as TagParser<Any>
+        val expectedConfig = ExternalConfig()
+        `when`(mockTagParser.parseTag(any(), any())).thenReturn(expectedConfig)
+
+        val mockParserModule = mock(ParserModule::class.java)
+        // When registerParsers is called on the module, it should register our mock parser
+        doAnswer { invocation ->
+            val registry = invocation.arguments[0] as XmlParserRegistry
+            registry.registerParser("ExternalConfig", mockTagParser)
+            null // doAnswer requires a return value
+        }.`when`(mockParserModule).registerParsers(any(XmlParserRegistry::class.java))
+
+        loader = XmlModelLoader(context, mockParserModule)
+
+        val result = loader.createExternalConfig(tempFile.absolutePath)
+
+        // Verify parseTag was called
+        verify(mockTagParser).parseTag(any(), any())
+
+        // Verify result
+        Assert.assertSame(expectedConfig, result)
     }
 }

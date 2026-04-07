@@ -18,6 +18,7 @@ package com.android.car.scalableui.loader.xml;
 import android.content.Context;
 import android.content.res.XmlResourceParser;
 import android.util.Log;
+import android.util.Xml;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -32,6 +33,7 @@ import com.android.car.scalableui.model.PanelState;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.List;
 
@@ -103,21 +105,42 @@ public class XmlModelLoader {
     @Nullable
     public ExternalConfig createExternalConfig(int resourceId) {
         try (XmlResourceParser parser = mContext.getResources().getXml(resourceId)) {
-            Object result = parseXml(parser, mParserEnv);
-            if (result instanceof ExternalConfig) {
-                return (ExternalConfig) result;
-            } else {
-                Log.e(TAG, "Parsed object is not an ExternalConfig: " + result);
-                return null;
-            }
+            return toExternalConfig(parseXml(parser, mParserEnv));
         } catch (XmlPullParserException | IOException e) {
-            Log.e(TAG, "Error parsing xml", e);
+            Log.e(TAG, "Error parsing xml resource: " + resourceId, e);
+            return null;
+        }
+    }
+
+    /** Creates an {@link ExternalConfig} using the given xml file path */
+    @Nullable
+    public ExternalConfig createExternalConfig(@NonNull String filePath) {
+        try (FileInputStream fis = new FileInputStream(filePath)) {
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setInput(fis, null);
+            return toExternalConfig(parseXml(parser, mParserEnv));
+        } catch (XmlPullParserException | IOException e) {
+            Log.e(TAG, "Error parsing xml file: " + filePath, e);
             return null;
         }
     }
 
     @Nullable
-    private Object parseXml(@NonNull XmlResourceParser parser, @NonNull ParserEnv env)
+    private ExternalConfig toExternalConfig(Object parsedObject) {
+        if (parsedObject == null) {
+            return null;
+        }
+        if (parsedObject instanceof ExternalConfig) {
+            return (ExternalConfig) parsedObject;
+        } else {
+            Log.e(TAG, "Parsed object is not an ExternalConfig: "
+                    + parsedObject.getClass().getName());
+            return null;
+        }
+    }
+
+    @Nullable
+    private Object parseXml(@NonNull XmlPullParser parser, @NonNull ParserEnv env)
             throws XmlPullParserException, IOException {
         // Consume any START_DOCUMENT, COMMENT, or whitespace events
         int eventType = parser.getEventType();
