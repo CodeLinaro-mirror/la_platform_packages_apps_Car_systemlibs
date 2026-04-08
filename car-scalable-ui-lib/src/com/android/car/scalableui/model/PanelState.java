@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -46,22 +47,30 @@ public class PanelState implements Cloneable {
     private int mDisplayId;
 
     private final String mId;
-    @Nullable private Role mRole;
+    @Nullable
+    private Role mRole;
     private final List<Variant> mVariants = new ArrayList<>();
     private final List<Transition> mTransitions = new ArrayList<>();
-    @Nullable private Restart mRestart;
-    @Nullable private TaskBehavior mTaskBehavior;
+    @Nullable
+    private Restart mRestart;
+    @Nullable
+    private TaskBehavior mTaskBehavior;
 
-    @Nullable private Animator mRunningAnimator;
-    @Nullable private Variant mCurrentVariant;
-    @Nullable private PanelControllerMetadata mPanelControllerMetadata;
-    @Nullable private String mPendingControllerId;
-    @PanelType private int mType;
+    @Nullable
+    private Animator mRunningAnimator;
+    @Nullable
+    private Variant mCurrentVariant;
+    @Nullable
+    private PanelControllerMetadata mPanelControllerMetadata;
+    @Nullable
+    private String mPendingControllerId;
+    @PanelType
+    private int mType;
 
     /**
      * Constructor for PanelState.
      *
-     * @param id The ID of the panel.
+     * @param id   The ID of the panel.
      * @param type The type of the panel.
      */
     public PanelState(@NonNull String id, @PanelType int type) {
@@ -180,7 +189,7 @@ public class PanelState implements Cloneable {
      * Sets variant
      *
      * @param idOrName The ID or name of the variant to set.
-     * @param event The event that triggered the variant change.
+     * @param event    The event that triggered the variant change.
      */
     public void setVariant(@NonNull String idOrName, @Nullable Event event) {
         for (Variant variant : mVariants) {
@@ -330,8 +339,8 @@ public class PanelState implements Cloneable {
                 + mDisplayId
                 + ", mVariants="
                 + mVariants.stream()
-                        .map(Variant::toString)
-                        .collect(Collectors.joining(", ", "[", "]"))
+                .map(Variant::toString)
+                .collect(Collectors.joining(", ", "[", "]"))
                 + ", mRunningAnimator="
                 + mRunningAnimator
                 + ", mCurrentVariant="
@@ -355,8 +364,8 @@ public class PanelState implements Cloneable {
                 + mRunningAnimator
                 + "\n\tmCurrentVariant="
                 + (mCurrentVariant == null
-                        ? "null"
-                        : mCurrentVariant.toString().replaceAll("\\R", "\n\t"))
+                ? "null"
+                : mCurrentVariant.toString().replaceAll("\\R", "\n\t"))
                 + "\n\tmPanelControllerMetadata="
                 + mPanelControllerMetadata
                 + "\n\tmPendingControllerId='"
@@ -388,7 +397,7 @@ public class PanelState implements Cloneable {
      *
      * @param that The {@code PanelState} to compare against.
      * @return {@code true} if the identity matches and the variants match (requiring no window
-     *     transaction to update); {@code false} otherwise.
+     * transaction to update); {@code false} otherwise.
      */
     public boolean matches(PanelState that) {
         if (that == null) return false;
@@ -403,8 +412,8 @@ public class PanelState implements Cloneable {
     /**
      * Adds a transition to be resolved later.
      *
-     * @param builder The transition builder.
-     * @param toVariantId The ID of the variant to transition to.
+     * @param builder       The transition builder.
+     * @param toVariantId   The ID of the variant to transition to.
      * @param fromVariantId The ID of the variant to transition from (optional).
      */
     public void addPendingTransition(
@@ -448,6 +457,23 @@ public class PanelState implements Cloneable {
         mPendingTransitions.clear();
     }
 
+    /**
+     * Resolves the pending controller metadata for this panel using the provided controller map.
+     *
+     * <p>If a {@code mPendingControllerId} has been set (e.g., during XML parsing when the
+     * controller was referenced by ID but not yet parsed), this method will look up the
+     * corresponding {@link PanelContgsrollerMetadata} in the {@code controllerMap} and associate it
+     * with this panel.
+     *
+     * @param controllerMap A map of controller IDs to their corresponding metadata.
+     */
+    public void resolvePendingMetadata(
+            @NonNull Map<String, PanelControllerMetadata> controllerMap) {
+        if (getPendingControllerId() != null) {
+            setPanelControllerMetadata(controllerMap.get(getPendingControllerId()));
+        }
+    }
+
     private static class PendingTransition {
         final Transition.Builder mBuilder;
         final String mToVariantId;
@@ -463,7 +489,8 @@ public class PanelState implements Cloneable {
     /** Builder for {@link PanelState} objects. */
     public static class Builder {
         private String mId;
-        @PanelType private int mType;
+        @PanelType
+        private int mType;
         private Role mRole;
         private String mDefaultVariant;
         private Integer mDisplayId;

@@ -21,6 +21,7 @@ import com.android.car.scalableui.loader.xml.ParserEnv
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper
 import com.android.car.scalableui.model.Action
 import com.android.car.scalableui.model.ExternalConfig
+import com.android.car.scalableui.model.PanelControllerMetadata
 import com.android.car.scalableui.model.PanelState
 import java.io.IOException
 import org.xmlpull.v1.XmlPullParser
@@ -41,6 +42,7 @@ class ExternalConfigsParser : TagParser<ExternalConfig> {
         parser.require(XmlPullParser.START_TAG, null, EXTERNAL_CONFIGS_TAG)
 
         val config = ExternalConfig()
+        val controllerMap = mutableMapOf<String, PanelControllerMetadata>()
 
         while (parser.next() != XmlPullParser.END_TAG) {
             if (parser.eventType != XmlPullParser.START_TAG) {
@@ -51,29 +53,39 @@ class ExternalConfigsParser : TagParser<ExternalConfig> {
             val childParser = env.registry.getParser<Any>(childTagName)
 
             if (childParser != null) {
-                val result = childParser.parseTag(env, parser)
+                when (val result = childParser.parseTag(env, parser)) {
+                    is PanelState -> {
+                        config.panels.add(result)
+                    }
 
-                if (result is PanelState) {
-                    config.panels.add(result)
-                } else if (result is List<*>) {
-                    for (item in result) {
-                        if (item is Action) {
-                            config.actions.add(item)
-                        } else {
-                            Log.w(
-                                TAG,
-                                "Unexpected list item type: ${item?.javaClass?.name ?: "null"}"
-                            )
+                    is List<*> -> {
+                        for (item in result) {
+                            if (item is Action) {
+                                config.actions.add(item)
+                            } else {
+                                Log.w(
+                                    TAG,
+                                    "Unexpected list item type: ${item?.javaClass?.name ?: "null"}"
+                                )
+                            }
                         }
                     }
-                } else {
-                    Log.w(TAG, "Unknown parsed object type ignored: ${result.javaClass.name}")
+
+                    is PanelControllerMetadata -> {
+                        controllerMap[result.id] = result
+                    }
+
+                    else -> {
+                        Log.w(TAG, "Unknown parsed object type ignored: ${result.javaClass.name}")
+                    }
                 }
             } else {
                 XmlPullParserHelper.throwIfUnknownTag(parser)
             }
         }
-
+        for (panelState in config.panels) {
+            panelState.resolvePendingMetadata(controllerMap)
+        }
         return config
     }
 }
