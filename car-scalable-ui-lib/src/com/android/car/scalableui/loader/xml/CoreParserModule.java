@@ -180,8 +180,8 @@ public class CoreParserModule implements ParserModule {
                 new ControllerConfigParser(PanelControllerParser.ORIENTATION_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
-                PanelControllerParser.SNAPTHREADHOLD_TAG,
-                new ControllerConfigParser(PanelControllerParser.SNAPTHREADHOLD_TAG));
+                PanelControllerParser.SNAPTHRESHOLD_TAG,
+                new ControllerConfigParser(PanelControllerParser.SNAPTHRESHOLD_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
                 PanelControllerParser.PERSISTENT_ACTIVITY_TAG,
