@@ -20,7 +20,6 @@ import android.os.Build;
 
 import androidx.annotation.NonNull;
 
-import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.parser.ActionParser;
 import com.android.car.scalableui.loader.xml.parser.AlphaParser;
 import com.android.car.scalableui.loader.xml.parser.BackgroundParser;
@@ -97,10 +96,8 @@ public class CoreParserModule implements ParserModule {
         }
         registry.registerParser(PanelParser.TASK_PANEL_TAG, new PanelParser());
         registry.registerParser(PanelParser.DECOR_PANEL_TAG, new PanelParser());
-        if (Flags.enableExtPanelUpdates()) {
-            registry.registerParser(SystemBarParser.SYSTEM_BAR_TAG, new SystemBarParser());
-            registry.registerParser(HunPanelParser.HUN_PANEL_TAG, new HunPanelParser());
-        }
+        registry.registerParser(SystemBarParser.SYSTEM_BAR_TAG, new SystemBarParser());
+        registry.registerParser(HunPanelParser.HUN_PANEL_TAG, new HunPanelParser());
         registry.registerParser(ActionParser.ACTIONS_TAG, new ActionParser());
         registry.registerParser(BoundsParser.BOUNDS_TAG, new BoundsParser());
         registry.registerParser(BackgroundParser.BACKGROUND_TAG, new BackgroundParser());

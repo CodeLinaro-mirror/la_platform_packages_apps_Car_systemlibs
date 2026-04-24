@@ -17,11 +17,9 @@
 package com.android.car.scalableui.loader.xml
 
 import android.content.Context
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.view.Gravity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.HunPanelParser
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.model.Event
@@ -41,9 +39,7 @@ import org.xmlpull.v1.XmlPullParserFactory
 class HunPanelParserTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     @Throws(IOException::class, XmlPullParserException::class)
     fun parseHun_fromXmlResource_parsesCorrectly() {
         val parser = context.resources.getXml(R.xml.hun_panel_test)
@@ -89,7 +85,6 @@ class HunPanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseHun_withResourceId_setsDefaultVariantIdName() {
         val xml = """
             <HunPanel id="_Hun_Panel" defaultVariant="@+id/variant1">
