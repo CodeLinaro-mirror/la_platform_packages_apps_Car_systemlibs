@@ -17,10 +17,8 @@
 package com.android.car.scalableui.loader.xml
 
 import android.content.Context
-import android.platform.test.annotations.RequiresFlagsEnabled
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.loader.xml.parser.SystemBarParser
 import com.android.car.scalableui.loader.xml.parser.TransitionParser
@@ -40,9 +38,7 @@ import org.xmlpull.v1.XmlPullParserFactory
 class SystemBarParserTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withNegativeZOrder_throwsException() {
         val parser = context.resources.getXml(R.xml.system_bar_invalid_z_order)
         var eventType: Int = parser.eventType
@@ -66,7 +62,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_setsContextDisplayId_forChildren() {
         val displayId = 2
         val parser = context.resources.getXml(R.xml.system_bar_top_test)
@@ -114,7 +109,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withResourceId_setsDefaultVariantIdName() {
         val xml = """
             <SystemBar id="top" defaultVariant="@id/variant1">
@@ -146,7 +140,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withDragOpenNotification_true_parsesTrue() {
         val xml = """
             <SystemBar id="top" barZOrder="1" type="status" dragOpenNotification="true">
@@ -177,7 +170,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withDragCloseNotification_true_parsesTrue() {
         val xml = """
             <SystemBar id="top" barZOrder="1" type="status" dragCloseNotification="true">
@@ -208,7 +200,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withoutDragOpenNotification_defaultsToFalse() {
         val xml = """
             <SystemBar id="top" barZOrder="1" type="status">
@@ -239,7 +230,6 @@ class SystemBarParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseSystemBar_withoutDragCloseNotification_defaultsToFalse() {
         val xml = """
             <SystemBar id="top" barZOrder="1" type="status">

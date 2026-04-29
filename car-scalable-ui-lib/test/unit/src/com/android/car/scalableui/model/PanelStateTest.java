@@ -25,7 +25,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.DisplayMetrics;
@@ -33,7 +32,6 @@ import android.util.DisplayMetrics;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.XmlModelLoader;
 import com.android.car.scalableui.unit.R;
 
@@ -46,6 +44,7 @@ import java.util.Collections;
 
 @RunWith(AndroidJUnit4.class)
 public class PanelStateTest {
+
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
@@ -103,7 +102,6 @@ public class PanelStateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     public void testLoadFromXmlResource_systemBar_top() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.system_bar_top_test);
@@ -141,7 +139,6 @@ public class PanelStateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     public void testLoadFromXmlResource_systemBar_bottom() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.system_bar_bottom_test);
@@ -181,7 +178,6 @@ public class PanelStateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     public void testLoadFromXmlResource_systemBar_left() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.system_bar_left_test);
@@ -219,7 +215,6 @@ public class PanelStateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     public void testLoadFromXmlResource_systemBar_right() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.system_bar_right_test);
@@ -259,7 +254,7 @@ public class PanelStateTest {
     }
 
     @Test(expected = IllegalStateException.class)
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
+
     public void testLoadFromXmlResource_systemBar_notAttachedToSideOfScreen() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.system_bar_invalid);

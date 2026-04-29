@@ -18,10 +18,8 @@ package com.android.car.scalableui.loader.xml
 
 import android.content.Context
 import android.content.res.XmlResourceParser
-import android.platform.test.annotations.RequiresFlagsEnabled
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.PanelParser
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.loader.xml.parser.ValueParser
@@ -42,7 +40,6 @@ class PanelParserTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withStringController_setsPendingControllerId() {
         val xml = """
             <TaskPanel id="panel_id" controller="my_controller_id">
@@ -71,7 +68,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withStringResourceController_setsPendingControllerId() {
         val xml = """
             <TaskPanel id="panel_id" controller="@string/default_config">
@@ -101,7 +97,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withIdController_setsPendingControllerId() {
         val xml = """
             <TaskPanel id="panel_id" controller="@id/my_controller_id">
@@ -130,7 +125,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withTaskBehavior_parsesBehaviors() {
         val xml = """
             <TaskPanel id="panel_id">
@@ -163,7 +157,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withSafeBounds_parsesSafeBounds() {
         val xml = """
             <TaskPanel id="panel_id">
@@ -198,7 +191,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseDecorPanel_parsesSuccessfully() {
         val xml = """
             <DecorPanel id="decor_panel_id">
@@ -228,7 +220,6 @@ class PanelParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun parseTaskPanel_withXmlController_closesParser() {
         val xml = """
             <TaskPanel id="panel_id" controller="@xml/my_controller">

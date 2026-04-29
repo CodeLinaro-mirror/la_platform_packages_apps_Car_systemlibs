@@ -15,12 +15,11 @@
  */
 package com.android.car.scalableui.panel;
 
-import android.annotation.FlaggedApi;
+
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.view.Gravity;
 
-import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.model.Corner;
 import com.android.car.scalableui.model.PanelControllerMetadata;
 
@@ -31,6 +30,7 @@ import com.android.car.scalableui.model.PanelControllerMetadata;
  * components outside of ScalableUI (e.g., SystemUI windows) might be interested in.
  */
 public interface PanelUpdatePublisher {
+
     /**
      * Posts an update about a panel's bounds.
      *
@@ -38,7 +38,6 @@ public interface PanelUpdatePublisher {
      * @param bounds A {@link android.graphics.Rect} object representing the new bounds of the
      *     panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postBounds(String panelId, Rect bounds);
 
     /**
@@ -47,7 +46,6 @@ public interface PanelUpdatePublisher {
      * @param panelId The unique identifier of the panel whose alpha has changed.
      * @param alpha Represent the new alpha of the panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postAlpha(String panelId, float alpha);
 
     /**
@@ -56,7 +54,6 @@ public interface PanelUpdatePublisher {
      * @param panelId The unique identifier of the panel whose corner radius has changed.
      * @param radius Represents the new corner radius of the panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postCornerRadius(String panelId, Corner radius);
 
     /**
@@ -65,7 +62,6 @@ public interface PanelUpdatePublisher {
      * @param panelId The unique identifier of the panel whose visibility have changed.
      * @param isVisible Represents the new visibility of the panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postVisibility(String panelId, boolean isVisible);
 
     /**
@@ -74,7 +70,6 @@ public interface PanelUpdatePublisher {
      * @param panelId The unique identifier of the panel whose insets has changed.
      * @param insets A {@link Insets} object representing the new insets of the panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postInsets(String panelId, Insets insets);
 
     /**
@@ -84,7 +79,6 @@ public interface PanelUpdatePublisher {
      * @param metadata A {@link PanelControllerMetadata} object representing the new controller
      *     metadata of the panel.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postControllerMetadata(String panelId, PanelControllerMetadata metadata);
 
     /**
@@ -93,6 +87,5 @@ public interface PanelUpdatePublisher {
      * @param panelId The unique identifier of the panel.
      * @param gravity The new gravity value. See {@link Gravity}.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     void postGravity(String panelId, int gravity);
 }
