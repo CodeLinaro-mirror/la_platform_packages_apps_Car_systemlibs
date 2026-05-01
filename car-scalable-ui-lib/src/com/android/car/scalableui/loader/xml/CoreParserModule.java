@@ -177,6 +177,10 @@ public class CoreParserModule implements ParserModule {
                 new ControllerConfigParser(PanelControllerParser.ORIENTATION_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
+                PanelControllerParser.HANDLEPOSITION_TAG,
+                new ControllerConfigParser(PanelControllerParser.HANDLEPOSITION_TAG));
+        registry.registerChildParser(
+                PanelControllerMetadata.Builder.class,
                 PanelControllerParser.SNAPTHRESHOLD_TAG,
                 new ControllerConfigParser(PanelControllerParser.SNAPTHRESHOLD_TAG));
         registry.registerChildParser(
