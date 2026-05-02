@@ -77,10 +77,10 @@ public class Bounds {
         @Nullable private Integer mBottom;
         @Nullable private Integer mWidth;
         @Nullable private Integer mHeight;
-        @Nullable private Integer mLeftOffset;
-        @Nullable private Integer mTopOffset;
-        @Nullable private Integer mRightOffset;
-        @Nullable private Integer mBottomOffset;
+        private int mLeftOffset = 0;
+        private int mTopOffset = 0;
+        private int mRightOffset = 0;
+        private int mBottomOffset = 0;
 
         public Builder() {}
 
@@ -121,26 +121,50 @@ public class Bounds {
         }
 
         /** Sets leftOffset */
-        public Builder setLeftOffset(@Nullable Integer offset) {
+        public Builder setLeftOffset(int offset) {
             mLeftOffset = offset;
             return this;
         }
 
+        /** Adds leftOffset */
+        public Builder addLeftOffset(int offset) {
+            mLeftOffset += offset;
+            return this;
+        }
+
         /** Sets topOffset */
-        public Builder setTopOffset(@Nullable Integer offset) {
+        public Builder setTopOffset(int offset) {
             mTopOffset = offset;
             return this;
         }
 
+        /** Adds topOffset */
+        public Builder addTopOffset(int offset) {
+            mTopOffset += offset;
+            return this;
+        }
+
         /** Sets rightOffset */
-        public Builder setRightOffset(@Nullable Integer offset) {
+        public Builder setRightOffset(int offset) {
             mRightOffset = offset;
             return this;
         }
 
+        /** Adds rightOffset */
+        public Builder addRightOffset(int offset) {
+            mRightOffset += offset;
+            return this;
+        }
+
         /** Sets bottomOffset */
-        public Builder setBottomOffset(@Nullable Integer offset) {
+        public Builder setBottomOffset(int offset) {
             mBottomOffset = offset;
+            return this;
+        }
+
+        /** Adds bottomOffset */
+        public Builder addBottomOffset(int offset) {
+            mBottomOffset += offset;
             return this;
         }
 
@@ -165,10 +189,10 @@ public class Bounds {
             int height = (mHeight != null) ? mHeight : 0;
 
             // Handle offsets
-            left += (mLeftOffset != null) ? mLeftOffset : 0;
-            top += (mTopOffset != null) ? mTopOffset : 0;
-            right -= (mRightOffset != null) ? mRightOffset : 0;
-            bottom -= (mBottomOffset != null) ? mBottomOffset : 0;
+            left += mLeftOffset;
+            top += mTopOffset;
+            right -= mRightOffset;
+            bottom -= mBottomOffset;
 
             // Handle width/height combinations, prioritizing explicit left/right/top/bottom
             if (mRight == null && mWidth != null) {
