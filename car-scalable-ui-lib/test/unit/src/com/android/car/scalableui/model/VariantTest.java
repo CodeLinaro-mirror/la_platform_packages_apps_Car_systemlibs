@@ -45,6 +45,7 @@ public class VariantTest {
         base.setCanFocusOnTransition(false);
         base.setAlpha(0.5f);
         base.setCornerRadius(new Corner.Builder().setRadius(2).build());
+        base.setScale(new Scale(1.5f, 2.5f));
 
         Variant variant = new Variant(VARIANT_ID, base, "");
 
@@ -55,6 +56,7 @@ public class VariantTest {
         assertThat(variant.canFocusOnTransition()).isEqualTo(false);
         assertThat(variant.getAlpha()).isEqualTo(0.5f);
         assertThat(variant.getCornerRadius()).isEqualTo(new Corner.Builder().setRadius(2).build());
+        assertThat(variant.getScale()).isEqualTo(new Scale(1.5f, 2.5f));
     }
 
     @Test
@@ -68,6 +70,7 @@ public class VariantTest {
         assertThat(variant.canFocusOnTransition()).isEqualTo(true); // Default focus
         assertThat(variant.getAlpha()).isEqualTo(1.0f); // Default Alpha
         assertThat(variant.getCornerRadius()).isEqualTo(Corner.DEFAULT_CORNER); // Default Corner
+        assertThat(variant.getScale()).isEqualTo(Scale.DEFAULT_SCALE); // Default Scale
     }
 
     @Test

@@ -318,6 +318,7 @@ public class StateManager {
         panel.setCanFocusOnTransition(variant.canFocusOnTransition());
         panel.setDisplayId(panelState.getDisplayId());
         panel.setInsets(variant.getInsets());
+        panel.setScale(variant.getScale());
         panel.setCornerRadius(variant.getCornerRadius());
         if (variant instanceof GravityVariant) {
             panel.setGravity(((GravityVariant) variant).getGravity());

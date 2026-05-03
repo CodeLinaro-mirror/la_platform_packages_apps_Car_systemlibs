@@ -214,6 +214,17 @@ public class KeyFrameVariant extends Variant {
         return getSafeBounds(mFraction);
     }
 
+    /**
+     * Returns the scale for the current fraction.
+     *
+     * @return The scale of the variant.
+     */
+    @Override
+    @NonNull
+    public Scale getScale() {
+        return getScale(mFraction);
+    }
+
     @Override
     public void updateFromEvent(@Nullable Event event) {
         if (event instanceof KeyFrameEvent keyFrameEvent) {
@@ -327,6 +338,30 @@ public class KeyFrameVariant extends Variant {
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getInsets().toRect();
         Rect rect = getFrameRect(rectFunction, fraction);
         return Insets.of(rect);
+    }
+
+    /**
+     * Returns the interpolated scale for the given fraction.
+     *
+     * @param fraction The fraction value (between 0 and 1).
+     * @return The interpolated scale.
+     */
+    @NonNull
+    private Scale getScale(float fraction) {
+        if (mKeyFrames.isEmpty()) return Scale.DEFAULT_SCALE;
+        KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
+        KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
+        float fractionInBetween =
+                getKeyFrameFraction(
+                        keyFrame1.mFramePosition, keyFrame2.mFramePosition, fraction);
+
+        Scale scale1 = keyFrame1.mVariant.getScale();
+        Scale scale2 = keyFrame2.mVariant.getScale();
+
+        float sx = mFloatEvaluator.evaluate(fractionInBetween, scale1.getX(), scale2.getX());
+        float sy = mFloatEvaluator.evaluate(fractionInBetween, scale1.getY(), scale2.getY());
+
+        return new Scale(sx, sy);
     }
 
 

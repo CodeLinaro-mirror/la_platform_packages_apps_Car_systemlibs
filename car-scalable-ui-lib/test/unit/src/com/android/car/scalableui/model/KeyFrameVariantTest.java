@@ -67,6 +67,17 @@ public class KeyFrameVariantTest {
         assertThat(variant.getAlpha()).isEqualTo(0.5f); // Expected alpha is the average
     }
 
+    @Test
+    public void testGetScale() {
+        KeyFrameVariant variant = createKeyFrameVariant();
+        variant.setFraction(0.5f); // Interpolate halfway
+
+        Scale scale = variant.getScale();
+
+        // Expected scale is the average of the two keyframe scales
+        assertThat(scale).isEqualTo(new Scale(1.5f, 2.0f));
+    }
+
     private KeyFrameVariant createKeyFrameVariant() {
         final String keyFrameVariantId = "keyFrameVariantId";
         final String keyFrameVariantIdName = "keyFrameVariantIdName";
@@ -81,12 +92,14 @@ public class KeyFrameVariantTest {
         variant1.setInsets(Insets.of(0, 0, 0, 0));
         variant1.setVisibility(false);
         variant1.setAlpha(0.0f);
+        variant1.setScale(new Scale(1.0f, 1.0f));
 
         Variant variant2 = new Variant(variantId2, variantId2Name);
         variant2.setBounds(new Rect(10, 20, 20, 30));
         variant2.setInsets(Insets.of(0, 10, 10, 20));
         variant2.setVisibility(true);
         variant2.setAlpha(1.0f);
+        variant2.setScale(new Scale(2.0f, 3.0f));
 
         variant.addKeyFrame(new KeyFrameVariant.KeyFrame(25, variant1));
         variant.addKeyFrame(new KeyFrameVariant.KeyFrame(75, variant2));
