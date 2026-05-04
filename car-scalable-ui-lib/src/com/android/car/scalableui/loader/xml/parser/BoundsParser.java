@@ -215,7 +215,17 @@ public class BoundsParser implements TagParser<Bounds>, XmlChildParser<Variant.B
         ATTRIBUTES.parse(env, parser, builder);
 
         while (parser.next() != XmlPullParser.END_TAG) {
-            XmlPullParserHelper.throwIfUnknownTag(parser);
+            if (parser.getEventType() != XmlPullParser.START_TAG) {
+                continue;
+            }
+            String name = parser.getName();
+            XmlChildParser childParser = env.getRegistry().getChildParser(
+                    Bounds.Builder.class, name);
+            if (childParser != null) {
+                childParser.parse(env, parser, builder);
+            } else {
+                XmlPullParserHelper.throwIfUnknownTag(parser);
+            }
         }
 
         return builder.build();
