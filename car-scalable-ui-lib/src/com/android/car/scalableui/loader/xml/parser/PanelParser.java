@@ -89,6 +89,12 @@ public class PanelParser implements TagParser<PanelState> {
                                                     env.getContext(),
                                                     roleValue,
                                                     state.mBuilder.getId()));
+                                } else {
+                                    String roleStr = env.getValueParser()
+                                            .parseString(env.getContext(), value);
+                                    if (roleStr != null) {
+                                        state.mBuilder.setRole(RoleParser.parseRole(roleStr));
+                                    }
                                 }
                             })
                     .add(

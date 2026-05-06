@@ -25,6 +25,7 @@ import com.android.car.scalableui.loader.xml.parser.AlphaParser;
 import com.android.car.scalableui.loader.xml.parser.BackgroundParser;
 import com.android.car.scalableui.loader.xml.parser.BoundsParser;
 import com.android.car.scalableui.loader.xml.parser.BreakPointsParser;
+import com.android.car.scalableui.loader.xml.parser.ControllerColorConfigParser;
 import com.android.car.scalableui.loader.xml.parser.ControllerConfigListParser;
 import com.android.car.scalableui.loader.xml.parser.ControllerConfigParser;
 import com.android.car.scalableui.loader.xml.parser.CornerIndividualParser;
@@ -170,7 +171,7 @@ public class CoreParserModule implements ParserModule {
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
                 PanelControllerParser.BACKGROUND_COLOR_TAG,
-                new ControllerConfigParser(PanelControllerParser.BACKGROUND_COLOR_TAG));
+                new ControllerColorConfigParser(PanelControllerParser.BACKGROUND_COLOR_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
                 PanelControllerParser.ORIENTATION_TAG,

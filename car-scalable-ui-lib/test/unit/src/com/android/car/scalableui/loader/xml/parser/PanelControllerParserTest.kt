@@ -73,6 +73,27 @@ class PanelControllerParserTest {
         assertThat(xmlParser.name).isEqualTo("NextElement")
     }
 
+    @Test
+    fun parse_withColorAndStringConfig_parsesCorrectly() {
+        val xml = """
+            <Controller id="test_controller">
+                <ControllerName>com.android.car.test.ControllerName</ControllerName>
+                <BackgroundColor>#FF0000</BackgroundColor>
+            </Controller>
+        """.trimIndent()
+
+        val xmlParser = createParser(xml)
+        xmlParser.nextTag() // START_TAG <Controller>
+
+        val controller = parser.parseTag(context, xmlParser)
+
+        assertThat(controller).isNotNull()
+        assertThat(controller.id).isEqualTo("test_controller")
+        assertThat(controller.getControllerName()).isEqualTo("com.android.car.test.ControllerName")
+        // Color.RED is 0xFFFF0000, which converts to signed int -65536
+        assertThat(controller.getStringConfiguration("BackgroundColor")).isEqualTo("-65536")
+    }
+
     private fun createParser(xml: String): XmlPullParser {
         val parser = Xml.newPullParser()
         parser.setInput(ByteArrayInputStream(xml.toByteArray(StandardCharsets.UTF_8)), null)

@@ -33,7 +33,7 @@ import java.io.IOException;
 public class ControllerConfigParser implements XmlChildParser<PanelControllerMetadata.Builder> {
     private static final String TAG = ControllerConfigParser.class.getSimpleName();
 
-    private final String mConfigurationKey;
+    protected final String mConfigurationKey;
 
     public ControllerConfigParser(@NonNull String configurationKey) {
         mConfigurationKey = configurationKey;
