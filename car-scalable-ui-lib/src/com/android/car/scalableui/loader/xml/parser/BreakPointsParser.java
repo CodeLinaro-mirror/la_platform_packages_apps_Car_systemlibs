@@ -89,9 +89,10 @@ public class BreakPointsParser implements XmlChildParser<PanelControllerMetadata
         parser.require(XmlPullParser.START_TAG, null, BREAKPOINT_TAG);
         boolean isHorizontal = state.mOrientation == 1;
         AttributeSet attrs = Xml.asAttributeSet(parser);
+        String value = attrs.getAttributeValue(null, BREAKPOINT_POINT_TAG);
         Integer point =
-                ParserUtils.getDimensionPixelSize(
-                        env.getContext(), attrs, BREAKPOINT_POINT_TAG, env.getDisplayId(),
+                ParserUtils.parseDimensionPixelSize(
+                        env.getContext(), env.getValueParser(), value, env.getDisplayId(),
                         isHorizontal);
         String eventId = attrs.getAttributeValue(null, BREAKPOINT_EVENT_ID_TAG);
         parser.nextTag();

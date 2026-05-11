@@ -63,4 +63,16 @@ public class RoleParser {
             return null;
         }
     }
+
+    /** Parses {@link Role} from a string value. */
+    @NonNull
+    public static Role parseRole(@NonNull String roleString) {
+        Role.Builder roleBuilder = new Role.Builder();
+        if (PanelState.DEFAULT_ROLE.equals(roleString)) {
+            roleBuilder.setIsDefault(true);
+        } else {
+            roleBuilder.addPersistentActivity(roleString);
+        }
+        return roleBuilder.build();
+    }
 }
