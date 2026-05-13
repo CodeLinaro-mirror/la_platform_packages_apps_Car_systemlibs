@@ -102,17 +102,35 @@ public class XmlParserRegistry {
      * @return The registered child parser, or null if not found.
      */
     @Nullable
-    @SuppressWarnings("unchecked")
     public <P> XmlChildParser<P> getChildParser(
             @NonNull Class<P> parentType, @NonNull String tagName) {
         Class<?> currentType = parentType;
         while (currentType != null && currentType != Object.class) {
-            String key = makeChildParserKey(currentType, tagName);
-            Object parser = mParsers.get(key);
-            if (parser instanceof XmlChildParser) {
-                return (XmlChildParser<P>) parser;
+            XmlChildParser<P> parser = getChildParserInner(currentType, tagName);
+            if (parser != null) {
+                return parser;
             }
             currentType = currentType.getSuperclass();
+        }
+        // Not found in the type or parent types - check the interfaces as well
+        Class<?>[] interfaces = parentType.getInterfaces();
+        for (Class<?> iface : interfaces) {
+            XmlChildParser<P> parser = getChildParserInner(iface, tagName);
+            if (parser != null) {
+                return parser;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private <P> XmlChildParser<P> getChildParserInner(@NonNull Class<?> clazz,
+            @NonNull String tagName) {
+        String key = makeChildParserKey(clazz, tagName);
+        Object parser = mParsers.get(key);
+        if (parser instanceof XmlChildParser) {
+            return (XmlChildParser<P>) parser;
         }
         return null;
     }

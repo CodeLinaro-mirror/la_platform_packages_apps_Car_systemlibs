@@ -70,7 +70,7 @@ public class Bounds {
     }
 
     /** Builder for {@link Bounds} objects. */
-    public static class Builder {
+    public static class Builder implements RectOffset.Builder<Builder> {
         @Nullable private Integer mLeft;
         @Nullable private Integer mTop;
         @Nullable private Integer mRight;
@@ -127,6 +127,7 @@ public class Bounds {
         }
 
         /** Adds leftOffset */
+        @Override
         public Builder addLeftOffset(int offset) {
             mLeftOffset += offset;
             return this;
@@ -139,6 +140,7 @@ public class Bounds {
         }
 
         /** Adds topOffset */
+        @Override
         public Builder addTopOffset(int offset) {
             mTopOffset += offset;
             return this;
@@ -151,6 +153,7 @@ public class Bounds {
         }
 
         /** Adds rightOffset */
+        @Override
         public Builder addRightOffset(int offset) {
             mRightOffset += offset;
             return this;
@@ -163,6 +166,7 @@ public class Bounds {
         }
 
         /** Adds bottomOffset */
+        @Override
         public Builder addBottomOffset(int offset) {
             mBottomOffset += offset;
             return this;

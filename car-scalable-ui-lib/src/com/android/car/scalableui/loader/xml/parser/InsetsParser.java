@@ -22,6 +22,7 @@ import androidx.annotation.NonNull;
 
 import com.android.car.scalableui.loader.xml.ParserEnv;
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper;
+import com.android.car.scalableui.model.RectOffset;
 import com.android.car.scalableui.model.Variant;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -37,11 +38,35 @@ public class InsetsParser implements XmlChildParser<Variant.Builder> {
     public static final String RIGHT_ATTRIBUTE = "right";
     public static final String BOTTOM_ATTRIBUTE = "bottom";
 
-    private static class InsetsParsingState {
+    public static class InsetsParsingState implements RectOffset.Builder<InsetsParsingState> {
         int mLeft;
         int mTop;
         int mRight;
         int mBottom;
+
+        @Override
+        public InsetsParsingState addLeftOffset(int offset) {
+            mLeft += offset;
+            return this;
+        }
+
+        @Override
+        public InsetsParsingState addTopOffset(int offset) {
+            mTop += offset;
+            return this;
+        }
+
+        @Override
+        public InsetsParsingState addRightOffset(int offset) {
+            mRight += offset;
+            return this;
+        }
+
+        @Override
+        public InsetsParsingState addBottomOffset(int offset) {
+            mBottom += offset;
+            return this;
+        }
     }
 
     private static final AttributeMap<InsetsParsingState> ATTRIBUTES =
@@ -118,7 +143,17 @@ public class InsetsParser implements XmlChildParser<Variant.Builder> {
         ATTRIBUTES.parse(env, parser, state);
 
         while (parser.next() != XmlPullParser.END_TAG) {
-            XmlPullParserHelper.throwIfUnknownTag(parser);
+            if (parser.getEventType() != XmlPullParser.START_TAG) {
+                continue;
+            }
+            String name = parser.getName();
+            XmlChildParser childParser = env.getRegistry().getChildParser(
+                    InsetsParsingState.class, name);
+            if (childParser != null) {
+                childParser.parse(env, parser, state);
+            } else {
+                XmlPullParserHelper.throwIfUnknownTag(parser);
+            }
         }
 
         builder.setInsets(Insets.of(state.mLeft, state.mTop, state.mRight, state.mBottom));

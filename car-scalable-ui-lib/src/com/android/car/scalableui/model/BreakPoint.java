@@ -25,6 +25,7 @@ import androidx.annotation.NonNull;
  * created using the {@link Builder}.
  */
 public class BreakPoint {
+    private static final String TAG = BreakPoint.class.getSimpleName();
 
     private final int mPoint;
     private final String mEventId;
@@ -45,9 +46,10 @@ public class BreakPoint {
     }
 
     /** Builder for {@link BreakPoint} objects. */
-    public static class Builder {
+    public static class Builder implements LinearOffset.Builder<Builder> {
         private final int mPoint;
         private final String mEventId;
+        private int mOffset = 0;
 
         public Builder(Integer point, @NonNull String eventId) {
             if (point == null) {
@@ -57,11 +59,23 @@ public class BreakPoint {
             mEventId = eventId;
         }
 
+        @Override
+        public Builder addStartOffset(int offset) {
+            mOffset += offset;
+            return this;
+        }
+
+        @Override
+        public Builder addEndOffset(int offset) {
+            mOffset -= offset;
+            return this;
+        }
+
         /** Returns the {@link BreakPoint} instance */
         @NonNull
         public BreakPoint build() {
-            // Use the default if alpha wasn't set explicitly
-            return new BreakPoint(mPoint, mEventId);
+            int finalPoint = mPoint + mOffset;
+            return new BreakPoint(finalPoint, mEventId);
         }
     }
 

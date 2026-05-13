@@ -48,10 +48,11 @@ import com.android.car.scalableui.loader.xml.parser.TransitionParser;
 import com.android.car.scalableui.loader.xml.parser.VariantParser;
 import com.android.car.scalableui.loader.xml.parser.VisibilityParser;
 import com.android.car.scalableui.loader.xml.parser.XmlChildParser;
-import com.android.car.scalableui.model.Bounds;
 import com.android.car.scalableui.model.GravityVariant;
+import com.android.car.scalableui.model.LinearOffset;
 import com.android.car.scalableui.model.PanelControllerMetadata;
 import com.android.car.scalableui.model.PanelState;
+import com.android.car.scalableui.model.RectOffset;
 import com.android.car.scalableui.model.Variant;
 
 /**
@@ -153,9 +154,11 @@ public class CoreParserModule implements ParserModule {
         registry.registerChildParser(
                 Variant.Builder.class, BackgroundParser.BACKGROUND_TAG, new BackgroundParser());
 
-        // Child parsers for Bounds.Builder
+        // Child parsers for Offset.Builder
         registry.registerChildParser(
-                Bounds.Builder.class, OffsetParser.OFFSET_TAG, new OffsetParser());
+                RectOffset.Builder.class, OffsetParser.OFFSET_TAG, new OffsetParser.ForRect());
+        registry.registerChildParser(
+                LinearOffset.Builder.class, OffsetParser.OFFSET_TAG, new OffsetParser.ForLinear());
 
         // Child parsers for PanelControllerParser
         registry.registerChildParser(
