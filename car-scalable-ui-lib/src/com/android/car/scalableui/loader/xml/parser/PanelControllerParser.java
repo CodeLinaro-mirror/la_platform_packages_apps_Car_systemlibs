@@ -44,6 +44,7 @@ public class PanelControllerParser implements TagParser<PanelControllerMetadata>
     public static final String ORIENTATION_TAG = "Orientation";
     public static final String HANDLEPOSITION_TAG = "HandlePosition";
     public static final String SNAPTHRESHOLD_TAG = "SnapThreshold";
+    public static final String FLINGTHRESHOLD_TAG = "FlingThreshold";
     public static final String PERSISTENT_ACTIVITY_TAG = "PersistentActivity";
     public static final String PERSISTENT_ACTIVITY_LIST_TAG = "PersistentActivityList";
     public static final String PERSISTENT_PACKAGE_TAG = "PersistentPackage";

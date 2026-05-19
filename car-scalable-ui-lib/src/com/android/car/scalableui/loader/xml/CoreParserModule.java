@@ -195,6 +195,10 @@ public class CoreParserModule implements ParserModule {
                 new ControllerConfigParser(PanelControllerParser.SNAPTHRESHOLD_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
+                PanelControllerParser.FLINGTHRESHOLD_TAG,
+                new ControllerConfigParser(PanelControllerParser.FLINGTHRESHOLD_TAG));
+        registry.registerChildParser(
+                PanelControllerMetadata.Builder.class,
                 PanelControllerParser.PERSISTENT_ACTIVITY_TAG,
                 new ControllerConfigParser(PanelControllerParser.PERSISTENT_ACTIVITY_TAG));
         registry.registerChildParser(
