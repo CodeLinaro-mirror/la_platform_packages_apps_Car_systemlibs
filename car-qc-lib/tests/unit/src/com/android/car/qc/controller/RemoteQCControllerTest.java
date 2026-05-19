@@ -26,6 +26,8 @@ import static com.android.car.qc.testutils.TestQCProvider.METHOD_IS_SUBSCRIBED;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.mock;
@@ -35,6 +37,9 @@ import static org.mockito.Mockito.when;
 
 import android.content.ContentProviderClient;
 import android.content.ContentResolver;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ProviderInfo;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
@@ -46,6 +51,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.car.qc.QCItem;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -56,6 +62,16 @@ public class RemoteQCControllerTest extends BaseQCControllerTestCase<RemoteQCCon
             "content://com.android.car.qc.testutils.AllowedTestQCProvider/" + KEY_DEFAULT);
 
     private RemoteQCController mController;
+
+    @Before
+    public void setUp() {
+        PackageManager pm = mock(PackageManager.class);
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.applicationInfo = new ApplicationInfo();
+        providerInfo.applicationInfo.flags |= ApplicationInfo.FLAG_SYSTEM;
+        when(mContext.getPackageManager()).thenReturn(pm);
+        when(pm.resolveContentProvider(anyString(), anyInt())).thenReturn(providerInfo);
+    }
 
     @Override
     protected RemoteQCController getController() {
@@ -159,5 +175,27 @@ public class RemoteQCControllerTest extends BaseQCControllerTestCase<RemoteQCCon
         assertThat(res).isNotNull();
         boolean isDestroyed = res.getBoolean(IS_DESTROYED_KEY, false);
         assertThat(isDestroyed).isTrue();
+    }
+
+    @Test
+    public void getClient_whenProviderUnavailable_returnsNullSafely() {
+        ContentResolver resolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(resolver);
+        when(resolver.acquireContentProviderClient(mDefaultUri)).thenReturn(null);
+
+        ContentProviderClient client = getController().getClient();
+        assertThat(client).isNull();
+    }
+
+    @Test
+    public void getClient_acquiresContentProviderClientCleanly() {
+        ContentResolver resolver = mock(ContentResolver.class);
+        ContentProviderClient mockClient = mock(ContentProviderClient.class);
+        when(mContext.getContentResolver()).thenReturn(resolver);
+        when(resolver.acquireContentProviderClient(mDefaultUri)).thenReturn(mockClient);
+
+        ContentProviderClient client = getController().getClient();
+        assertThat(client).isEqualTo(mockClient);
+        verify(resolver).acquireContentProviderClient(mDefaultUri);
     }
 }
