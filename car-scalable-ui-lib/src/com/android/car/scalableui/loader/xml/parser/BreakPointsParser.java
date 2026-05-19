@@ -95,9 +95,22 @@ public class BreakPointsParser implements XmlChildParser<PanelControllerMetadata
                         env.getContext(), env.getValueParser(), value, env.getDisplayId(),
                         isHorizontal);
         String eventId = attrs.getAttributeValue(null, BREAKPOINT_EVENT_ID_TAG);
-        parser.nextTag();
-        parser.require(XmlPullParser.END_TAG, null, BREAKPOINT_TAG);
+        BreakPoint.Builder builder = new BreakPoint.Builder(point, eventId);
 
-        return new BreakPoint.Builder(point, eventId).build();
+        while (parser.next() != XmlPullParser.END_TAG) {
+            if (parser.getEventType() != XmlPullParser.START_TAG) {
+                continue;
+            }
+            String name = parser.getName();
+            XmlChildParser childParser = env.getRegistry().getChildParser(
+                    BreakPoint.Builder.class, name);
+            if (childParser != null) {
+                childParser.parse(env, parser, builder);
+            } else {
+                XmlPullParserHelper.throwIfUnknownTag(parser);
+            }
+        }
+
+        return builder.build();
     }
 }

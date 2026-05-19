@@ -20,24 +20,30 @@ import androidx.annotation.NonNull;
 
 import com.android.car.scalableui.loader.xml.ParserEnv;
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper;
-import com.android.car.scalableui.model.Bounds;
+import com.android.car.scalableui.model.LinearOffset;
+import com.android.car.scalableui.model.RectOffset;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 
-/** Parser for {@code <Offset>} embedded tags under bounds. */
-public class OffsetParser implements XmlChildParser<Bounds.Builder> {
+/**
+ * Parser for {@code <Offset>} embedded tags under supporting tags (bounds, insets,
+ * and breakpoints).
+ */
+public class OffsetParser {
 
     public static final String OFFSET_TAG = "Offset";
     public static final String LEFT_ATTRIBUTE = "left";
     public static final String TOP_ATTRIBUTE = "top";
     public static final String RIGHT_ATTRIBUTE = "right";
     public static final String BOTTOM_ATTRIBUTE = "bottom";
+    public static final String START_ATTRIBUTE = "start";
+    public static final String END_ATTRIBUTE = "end";
 
-    private static final AttributeMap<Bounds.Builder> ATTRIBUTES =
-            AttributeMap.<Bounds.Builder>builder()
+    private static final AttributeMap<RectOffset.Builder> RECT_ATTRIBUTES =
+            AttributeMap.<RectOffset.Builder>builder()
                     .add(
                             LEFT_ATTRIBUTE,
                             (env, value, builder) -> {
@@ -96,18 +102,71 @@ public class OffsetParser implements XmlChildParser<Bounds.Builder> {
                             })
                     .build();
 
-    @Override
-    public void parse(
-            @NonNull ParserEnv env,
-            @NonNull XmlPullParser parser,
-            @NonNull Bounds.Builder builder)
-            throws XmlPullParserException, IOException {
-        parser.require(XmlPullParser.START_TAG, null, OFFSET_TAG);
+    private static final AttributeMap<LinearOffset.Builder> LINEAR_ATTRIBUTES =
+            AttributeMap.<LinearOffset.Builder>builder()
+                    .add(
+                            START_ATTRIBUTE,
+                            (env, value, builder) -> {
+                                Integer v =
+                                        ParserUtils.parseDimensionPixelSize(
+                                                env.getContext(),
+                                                env.getValueParser(),
+                                                value,
+                                                env.getDisplayId(),
+                                                true);
+                                if (v != null) {
+                                    builder.addStartOffset(v);
+                                }
+                            })
+                    .add(
+                            END_ATTRIBUTE,
+                            (env, value, builder) -> {
+                                Integer v =
+                                        ParserUtils.parseDimensionPixelSize(
+                                                env.getContext(),
+                                                env.getValueParser(),
+                                                value,
+                                                env.getDisplayId(),
+                                                false);
+                                if (v != null) {
+                                    builder.addEndOffset(v);
+                                }
+                            })
+                    .build();
 
-        ATTRIBUTES.parse(env, parser, builder);
+    /** Parser for rect-based offsets */
+    public static class ForRect implements XmlChildParser<RectOffset.Builder> {
+        @Override
+        public void parse(
+                @NonNull ParserEnv env,
+                @NonNull XmlPullParser parser,
+                @NonNull RectOffset.Builder builder)
+                throws XmlPullParserException, IOException {
 
-        while (parser.next() != XmlPullParser.END_TAG) {
-            XmlPullParserHelper.throwIfUnknownTag(parser);
+            parser.require(XmlPullParser.START_TAG, null, OFFSET_TAG);
+            RECT_ATTRIBUTES.parse(env, parser, builder);
+
+            while (parser.next() != XmlPullParser.END_TAG) {
+                XmlPullParserHelper.throwIfUnknownTag(parser);
+            }
+        }
+    }
+
+    /** Parser for linear-based offsets */
+    public static class ForLinear implements XmlChildParser<LinearOffset.Builder> {
+        @Override
+        public void parse(
+                @NonNull ParserEnv env,
+                @NonNull XmlPullParser parser,
+                @NonNull LinearOffset.Builder builder)
+                throws XmlPullParserException, IOException {
+
+            parser.require(XmlPullParser.START_TAG, null, OFFSET_TAG);
+            LINEAR_ATTRIBUTES.parse(env, parser, builder);
+
+            while (parser.next() != XmlPullParser.END_TAG) {
+                XmlPullParserHelper.throwIfUnknownTag(parser);
+            }
         }
     }
 }
