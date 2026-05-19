@@ -204,6 +204,10 @@ public class CoreParserModule implements ParserModule {
                 new ControllerConfigParser(PanelControllerParser.DEFAULT_INTENT_TAG));
         registry.registerChildParser(
                 PanelControllerMetadata.Builder.class,
+                PanelControllerParser.DEFAULT_TASK_USER_TAG,
+                new ControllerConfigParser(PanelControllerParser.DEFAULT_TASK_USER_TAG));
+        registry.registerChildParser(
+                PanelControllerMetadata.Builder.class,
                 PanelControllerParser.UPDATABLE_INTENT_FILTER_TAG,
                 new ControllerConfigParser(PanelControllerParser.UPDATABLE_INTENT_FILTER_TAG));
         registry.registerChildParser(
