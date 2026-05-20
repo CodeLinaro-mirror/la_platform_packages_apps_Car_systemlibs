@@ -15,8 +15,6 @@
  */
 package com.android.car.scalableui.model;
 
-import static com.android.car.scalableui.Flags.scalableUiApplicableDisplays;
-
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
@@ -119,8 +117,7 @@ public class Event {
             return false;
         }
 
-        if (scalableUiApplicableDisplays()
-                && !mApplicableDisplays.isEmpty()
+        if (!mApplicableDisplays.isEmpty()
                 && mApplicableDisplays.stream()
                         .noneMatch(transitionEvent.mApplicableDisplays::contains)) {
             // This event contains a display specification while the event specified in the

@@ -18,11 +18,8 @@ package com.android.car.scalableui.model;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-
-import com.android.car.scalableui.Flags;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -77,7 +74,6 @@ public class EventTest {
         assertThat(event.isMatch(event2)).isTrue();
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_SCALABLE_UI_APPLICABLE_DISPLAYS)
     @Test
     public void testMatching_displays_eventHasDisplaysTransitionEventDoesNot_isNotMatch() {
         Event event =
@@ -86,7 +82,6 @@ public class EventTest {
         assertThat(event.isMatch(transitionEvent)).isFalse();
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_SCALABLE_UI_APPLICABLE_DISPLAYS)
     @Test
     public void testMatching_displays_noOverlap_isNotMatch() {
         Event event =
@@ -96,7 +91,6 @@ public class EventTest {
         assertThat(event.isMatch(transitionEvent)).isFalse();
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_SCALABLE_UI_APPLICABLE_DISPLAYS)
     @Test
     public void testMatching_displays_overlap_isMatch() {
         Event event =
@@ -106,7 +100,6 @@ public class EventTest {
         assertThat(event.isMatch(transitionEvent)).isTrue();
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_SCALABLE_UI_APPLICABLE_DISPLAYS)
     @Test
     public void testMatching_displays_eventHasNoDisplaysTransitionEventDoes_isMatch() {
         Event event = new Event.Builder(TEST_EVENT_ID).build();
