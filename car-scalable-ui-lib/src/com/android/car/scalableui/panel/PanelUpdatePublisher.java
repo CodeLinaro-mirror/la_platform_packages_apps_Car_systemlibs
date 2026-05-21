@@ -22,6 +22,7 @@ import android.view.Gravity;
 
 import com.android.car.scalableui.model.Corner;
 import com.android.car.scalableui.model.PanelControllerMetadata;
+import com.android.car.scalableui.model.Scale;
 
 /**
  * Interface for components that can publish updates about a panel's state.
@@ -88,4 +89,12 @@ public interface PanelUpdatePublisher {
      * @param gravity The new gravity value. See {@link Gravity}.
      */
     void postGravity(String panelId, int gravity);
+
+    /**
+     * Posts an update for the panel's scale.
+     *
+     * @param panelId The unique identifier of the panel.
+     * @param scale The new scale of the panel.
+     */
+    void postScale(String panelId, Scale scale);
 }

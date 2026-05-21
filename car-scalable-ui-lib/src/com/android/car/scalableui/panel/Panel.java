@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 import com.android.car.scalableui.model.Corner;
 import com.android.car.scalableui.model.PanelControllerMetadata;
 import com.android.car.scalableui.model.Role;
+import com.android.car.scalableui.model.Scale;
 
 import java.io.PrintWriter;
 
@@ -245,6 +246,23 @@ public interface Panel {
      */
     @NonNull
     Insets getInsets();
+
+    /**
+     * Gets the scale of this panel.
+     *
+     * @return The {@link Scale} of this panel.
+     */
+    @NonNull
+    default Scale getScale() {
+        return Scale.DEFAULT_SCALE;
+    }
+
+    /**
+     * Sets the scale of this panel.
+     *
+     * @param scale The new {@link Scale}.
+     */
+    default void setScale(@NonNull Scale scale) {}
 
     /** The gravity of this panel. */
     int getGravity();

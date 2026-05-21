@@ -67,6 +67,7 @@ public class Variant {
     @NonNull private Insets mInsets;
     @NonNull private final Map<String, Decor> mDecors;
     @NonNull private Rect mTaskToolbarBounds;
+    @NonNull private Scale mScale;
 
     /**
      * Constructs a Variant object with the specified ID. This constructor is package-private and is
@@ -88,6 +89,7 @@ public class Variant {
         mAlpha = Alpha.DEFAULT_ALPHA;
         mCornerRadius = Corner.DEFAULT_CORNER;
         mInsets = Insets.NONE;
+        mScale = Scale.DEFAULT_SCALE;
         mDecors = new HashMap<>();
     }
 
@@ -110,6 +112,7 @@ public class Variant {
         mAlpha = base.getAlpha();
         mCornerRadius = base.getCornerRadius();
         mInsets = base.getInsets();
+        mScale = base.getScale();
         mDecors.putAll(base.getDecors());
     }
 
@@ -159,6 +162,8 @@ public class Variant {
             boolean canFocusOnTransition = toVariant.canFocusOnTransition();
             Rect fromInsets = panel.getInsets().toRect();
             Rect toInsets = toVariant.getInsets().toRect();
+            Scale fromScale = panel.getScale();
+            Scale toScale = toVariant.getScale();
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1);
             valueAnimator.setDuration(duration);
             valueAnimator.setStartDelay(delay);
@@ -197,6 +202,11 @@ public class Variant {
                         panel.setCornerRadius(builder.build());
                         Rect insets = mRectEvaluator.evaluate(fraction, fromInsets, toInsets);
                         panel.setInsets(Insets.of(insets));
+                        float sx = mFloatEvaluator.evaluate(
+                                fraction, fromScale.getX(), toScale.getX());
+                        float sy = mFloatEvaluator.evaluate(
+                                fraction, fromScale.getY(), toScale.getY());
+                        panel.setScale(new Scale(sx, sy));
                         if (DEBUG) {
                             Log.d(TAG, "Panel updated: " + panel);
                         }
@@ -355,6 +365,25 @@ public class Variant {
         mInsets = insets;
     }
 
+    /**
+     * Gets the scale of the variant.
+     *
+     * @return The {@link Scale} of the variant.
+     */
+    @NonNull
+    public Scale getScale() {
+        return mScale;
+    }
+
+    /**
+     * Sets the scale of the variant.
+     *
+     * @param scale The scale to set.
+     */
+    protected void setScale(@NonNull Scale scale) {
+        mScale = scale;
+    }
+
     protected void setDecors(@NonNull Set<Decor> decors) {
         mDecors.clear();
         decors.forEach(
@@ -405,6 +434,8 @@ public class Variant {
                 + mCornerRadius
                 + "\n\tmInsets="
                 + mInsets
+                + "\n\tmScale="
+                + mScale
                 + "\n\tmDecors="
                 + decorString
                 + '}';
@@ -437,7 +468,8 @@ public class Variant {
                 && Objects.equals(mIdName, variant.mIdName)
                 && Objects.equals(mBounds, variant.mBounds)
                 && Objects.equals(mSafeBounds, variant.mSafeBounds)
-                && Objects.equals(mTaskToolbarBounds, variant.mTaskToolbarBounds);
+                && Objects.equals(mTaskToolbarBounds, variant.mTaskToolbarBounds)
+                && Objects.equals(mScale, variant.mScale);
     }
 
     /**
@@ -498,6 +530,7 @@ public class Variant {
         @Nullable protected Rect mTaskToolbarBounds;
         @Nullable protected Corner mCornerRadius;
         @Nullable protected Insets mInsets;
+        @Nullable protected Scale mScale;
         @Nullable protected Variant mParent;
         @Nullable protected String mParentId;
         @NonNull protected Set<Decor> mDecors;
@@ -578,6 +611,12 @@ public class Variant {
             return this;
         }
 
+        /** Sets scale */
+        public Builder setScale(@NonNull Scale scale) {
+            mScale = scale;
+            return this;
+        }
+
         /** Sets the parent variant for this variant. */
         public Builder setParent(@Nullable Variant parent) {
             mParent = parent;
@@ -648,6 +687,9 @@ public class Variant {
             if (mInsets != null) {
                 variant.setInsets(
                         Insets.of(mInsets.left, mInsets.top, mInsets.right, mInsets.bottom));
+            }
+            if (mScale != null) {
+                variant.setScale(mScale);
             }
             if (!mDecors.isEmpty()) {
                 variant.setDecors(mDecors);
