@@ -18,6 +18,7 @@ package com.android.car.scalableui.panel;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.UserHandle;
 
 import androidx.annotation.Nullable;
 
@@ -48,6 +49,14 @@ public interface TaskPanelController {
      */
     @Nullable
     Intent getDefaultComponent();
+
+    /**
+     * Gets the user as which the default component should be started.
+     *
+     * @return The {@link UserHandle} representing the user.
+     */
+    @NonNull
+    UserHandle getDefaultTaskUser();
 
     /**
      * Gets the set of persistent activities that should always be considered for display on the

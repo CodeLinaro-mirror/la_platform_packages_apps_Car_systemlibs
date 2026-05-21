@@ -94,6 +94,24 @@ class PanelControllerParserTest {
         assertThat(controller.getStringConfiguration("BackgroundColor")).isEqualTo("-65536")
     }
 
+    @Test
+    fun parse_withDefaultTaskUser() {
+        val xml = """
+            <Controller id="test_controller">
+                <DefaultTaskUser>SYSTEM</DefaultTaskUser>
+            </Controller>
+        """.trimIndent()
+
+        val xmlParser = createParser(xml)
+        xmlParser.nextTag() // START_TAG <Controller>
+
+        val controller = parser.parseTag(context, xmlParser)
+
+        assertThat(controller).isNotNull()
+        assertThat(controller.getStringConfiguration(PanelControllerParser.DEFAULT_TASK_USER_TAG))
+            .isEqualTo("SYSTEM")
+    }
+
     private fun createParser(xml: String): XmlPullParser {
         val parser = Xml.newPullParser()
         parser.setInput(ByteArrayInputStream(xml.toByteArray(StandardCharsets.UTF_8)), null)
