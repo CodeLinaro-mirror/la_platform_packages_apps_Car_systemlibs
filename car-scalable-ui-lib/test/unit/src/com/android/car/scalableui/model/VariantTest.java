@@ -79,6 +79,7 @@ public class VariantTest {
         final String fromVariantId = "fromVariantId";
         Panel panel = mock(Panel.class);
         when(panel.getInsets()).thenReturn(mock(Insets.class));
+        when(panel.getTaskToolbarBounds()).thenReturn(new Rect());
         Variant fromVariant = new Variant(fromVariantId, "");
         Variant toVariant = new Variant(toVariantId, "");
         Interpolator interpolator = mock(Interpolator.class);

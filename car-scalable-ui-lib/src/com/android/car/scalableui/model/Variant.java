@@ -164,6 +164,8 @@ public class Variant {
             Rect toInsets = toVariant.getInsets().toRect();
             Scale fromScale = panel.getScale();
             Scale toScale = toVariant.getScale();
+            Rect fromTaskToolbarBounds = new Rect(panel.getTaskToolbarBounds());
+            Rect toTaskToolbarBounds = new Rect(toVariant.getTaskToolbarBounds());
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1);
             valueAnimator.setDuration(duration);
             valueAnimator.setStartDelay(delay);
@@ -207,6 +209,10 @@ public class Variant {
                         float sy = mFloatEvaluator.evaluate(
                                 fraction, fromScale.getY(), toScale.getY());
                         panel.setScale(new Scale(sx, sy));
+                        Rect taskToolbarBounds =
+                                mRectEvaluator.evaluate(
+                                        fraction, fromTaskToolbarBounds, toTaskToolbarBounds);
+                        panel.setTaskToolbarBounds(taskToolbarBounds);
                         if (DEBUG) {
                             Log.d(TAG, "Panel updated: " + panel);
                         }
