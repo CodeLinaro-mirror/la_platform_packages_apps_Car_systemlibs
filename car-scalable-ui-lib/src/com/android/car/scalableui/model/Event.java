@@ -23,10 +23,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -88,7 +90,7 @@ public class Event {
 
     /** Return the tokens associated with this event. */
     @NonNull
-    public Map<String, String> getTokens() {
+    public final Map<String, String> getTokens() {
         // Return a copy to prevent external modification
         return new HashMap<>(mTokens);
     }
@@ -106,27 +108,28 @@ public class Event {
      * @return true if this event matches the passed in parameters.
      */
     public boolean isMatch(@Nullable Event transitionEvent) {
-        logIfDebuggable("Match event " + transitionEvent + ", with " + this);
+        logIfDebuggable(() -> "Match event " + transitionEvent + ", with " + this);
         if (transitionEvent == null) {
             return false;
         }
 
         if (!TextUtils.equals(mId, transitionEvent.getId())) {
             // ids don't match
-            logIfDebuggable("Event id doesn't match" + mId + " vs " + transitionEvent.getId());
+            logIfDebuggable(() -> "Event id doesn't match" + mId + " vs "
+                    + transitionEvent.getId());
             return false;
         }
 
         if (!mApplicableDisplays.isEmpty()
-                && mApplicableDisplays.stream()
-                        .noneMatch(transitionEvent.mApplicableDisplays::contains)) {
+                && Collections.disjoint(mApplicableDisplays,
+                        transitionEvent.mApplicableDisplays)) {
             // This event contains a display specification while the event specified in the
             // <Transition> does not - this is not a match.
-            logIfDebuggable("Event displays do not match");
+            logIfDebuggable(() -> "Event displays do not match");
             return false;
         }
 
-        Map<String, String> transitionTokens = transitionEvent.getTokens();
+        final Map<String, String> transitionTokens = transitionEvent.mTokens;
         if (transitionTokens.isEmpty()) {
             // ids match and transition doesn't specify and additional tokens to match
             return true;
@@ -134,25 +137,26 @@ public class Event {
 
         if (mTokens.isEmpty()) {
             // transition has tokens but event does not - not a match
-            logIfDebuggable("transition has tokens but event does not - not a match");
+            logIfDebuggable(() -> "Transition has tokens but event does not - not a match");
             return false;
         }
 
-        for (String key : transitionTokens.keySet()) {
-            if (!mTokens.containsKey(key)
-                    || !TextUtils.equals(mTokens.get(key), transitionTokens.get(key))) {
-                // tokens don't match - not a match
-                logIfDebuggable("Token don't match " + key);
-                return false;
-            }
+        if (mTokens.size() < transitionTokens.size()) {
+            logIfDebuggable(
+                    () -> "Size of transitionTokens and mTokens mismatch - not a match");
+            return false;
         }
-        // all specified transition tokens match the event
-        return true;
+
+        boolean tokensMatch = mTokens.entrySet().containsAll(transitionTokens.entrySet());
+        if (!tokensMatch) {
+          logIfDebuggable(() -> "mTokens doesn't contain all transitionTokens.");
+        }
+        return tokensMatch;
     }
 
-    private static void logIfDebuggable(String msg) {
+    private static void logIfDebuggable(Supplier<String> msg) {
         if (DEBUG) {
-            Log.d(TAG, msg);
+            Log.d(TAG, msg.get());
         }
     }
 
