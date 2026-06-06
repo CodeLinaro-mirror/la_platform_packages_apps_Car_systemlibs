@@ -16,6 +16,7 @@
 package com.android.car.scalableui.model;
 
 import android.animation.FloatEvaluator;
+import android.animation.IntEvaluator;
 import android.animation.RectEvaluator;
 import android.graphics.Insets;
 import android.graphics.Rect;
@@ -34,7 +35,7 @@ import java.util.function.Function;
  *
  * <p>This class defines a series of keyframes, each associated with a {@link Variant} and a frame
  * position. The {@link #setFraction(float)} method sets the current fraction, which determines the
- * interpolation between keyframes.</p>
+ * interpolation between keyframes.
  *
  * <p>KeyFrameVariant allows for smooth transitions between different panel states by interpolating
  * properties such as bounds, visibility, and alpha.
@@ -44,6 +45,7 @@ public class KeyFrameVariant extends Variant {
     private float mFraction;
     private final RectEvaluator mRectEvaluator = new RectEvaluator();
     private final FloatEvaluator mFloatEvaluator = new FloatEvaluator();
+    private final IntEvaluator mIntEvaluator = new IntEvaluator();
 
     /** Represents a single keyframe in a {@link KeyFrameVariant}. */
     public static class KeyFrame {
@@ -54,7 +56,7 @@ public class KeyFrameVariant extends Variant {
          * Constructor for KeyFrame.
          *
          * @param framePosition The position of the keyframe (0-100).
-         * @param variant       The variant associated with this keyframe.
+         * @param variant The variant associated with this keyframe.
          */
         public KeyFrame(int framePosition, @NonNull Variant variant) {
             mFramePosition = framePosition;
@@ -63,12 +65,26 @@ public class KeyFrameVariant extends Variant {
 
         /** Builder for {@link KeyFrameVariant} objects. */
         public static class Builder {
-            private final int mFramePosition;
-            private final Variant mVariant;
+            private int mFramePosition;
+            private Variant mVariant;
+
+            public Builder() {}
 
             public Builder(int framePosition, @NonNull Variant variant) {
                 mVariant = variant;
                 mFramePosition = framePosition;
+            }
+
+            /** Sets the frame position for this KeyFrame. */
+            public Builder setFrame(int frame) {
+                mFramePosition = frame;
+                return this;
+            }
+
+            /** Sets the variant for this KeyFrame. */
+            public Builder setVariant(Variant variant) {
+                mVariant = variant;
+                return this;
             }
 
             /** Returns the {@link KeyFrameVariant} instance */
@@ -80,8 +96,10 @@ public class KeyFrameVariant extends Variant {
         @Override
         public String toString() {
             return "KeyFrame{"
-                    + "mFramePosition=" + mFramePosition
-                    + ", mVariant=" + mVariant
+                    + "mFramePosition="
+                    + mFramePosition
+                    + ", mVariant="
+                    + mVariant
                     + '}';
         }
     }
@@ -91,9 +109,9 @@ public class KeyFrameVariant extends Variant {
     /**
      * Constructor for KeyFrameVariant. Package-private, use the Builder.
      *
-     * @param id     The ID of this variant.
+     * @param id The ID of this variant.
      * @param idName The name of res ID of this variant.
-     * @param base   The base variant to inherit properties from.
+     * @param base The base variant to inherit properties from.
      */
     KeyFrameVariant(@NonNull String id, @NonNull Variant base, @NonNull String idName) {
         super(id, base, idName);
@@ -102,7 +120,7 @@ public class KeyFrameVariant extends Variant {
     /**
      * Constructor for KeyFrameVariant. Package-private, use the Builder.
      *
-     * @param id     The ID of this variant.
+     * @param id The ID of this variant.
      * @param idName The name of res ID of this variant.
      */
     KeyFrameVariant(@NonNull String id, @NonNull String idName) {
@@ -175,6 +193,38 @@ public class KeyFrameVariant extends Variant {
         return getLayer(mFraction);
     }
 
+    /**
+     * Returns the corner radius for the current fraction.
+     *
+     * @return The corner radius of the variant.
+     */
+    @Override
+    public Corner getCornerRadius() {
+        return getCornerRadius(mFraction);
+    }
+
+    /**
+     * Returns the safe bounds for the current fraction.
+     *
+     * @return The safe bounds of the variant.
+     */
+    @Override
+    @NonNull
+    public Rect getSafeBounds() {
+        return getSafeBounds(mFraction);
+    }
+
+    /**
+     * Returns the scale for the current fraction.
+     *
+     * @return The scale of the variant.
+     */
+    @Override
+    @NonNull
+    public Scale getScale() {
+        return getScale(mFraction);
+    }
+
     @Override
     public void updateFromEvent(@Nullable Event event) {
         if (event instanceof KeyFrameEvent keyFrameEvent) {
@@ -230,12 +280,12 @@ public class KeyFrameVariant extends Variant {
      * value (between 0 and 1). It calculates the fraction between the two keyframes, effectively
      * normalizing the overall fraction to the range between the keyframes.
      *
-     * <p>For example, if framePosition1 is 0, framePosition2 is 80, and fraction is 0.5, the
-     * result will be 0.75, because 0.5 lies at 62.5% of the range between 0 and 80.
+     * <p>For example, if framePosition1 is 0, framePosition2 is 80, and fraction is 0.5, the result
+     * will be 0.75, because 0.5 lies at 62.5% of the range between 0 and 80.
      *
      * @param framePosition1 The position of the first keyframe (0-100).
      * @param framePosition2 The position of the second keyframe (0-100).
-     * @param fraction       The overall fraction value (between 0 and 1).
+     * @param fraction The overall fraction value (between 0 and 1).
      * @return The fraction between the two keyframes.
      */
     private float getKeyFrameFraction(int framePosition1, int framePosition2, float fraction) {
@@ -261,6 +311,21 @@ public class KeyFrameVariant extends Variant {
     }
 
     /**
+     * Returns the interpolated safe bounds for the given fraction.
+     *
+     * @param fraction The fraction value (between 0 and 1).
+     * @return The interpolated safe bounds.
+     */
+    @NonNull
+    private Rect getSafeBounds(float fraction) {
+        if (mKeyFrames.isEmpty()) return new Rect();
+        Function<KeyFrame, Rect> rectFunction =
+                (KeyFrame keyFrame) -> keyFrame.mVariant.getSafeBounds();
+        Rect rect = getFrameRect(rectFunction, fraction);
+        return new Rect(rect.left, rect.top, rect.right, rect.bottom);
+    }
+
+    /**
      * Returns the interpolated insets for the given fraction.
      *
      * @param fraction The fraction value (between 0 and 1).
@@ -273,6 +338,62 @@ public class KeyFrameVariant extends Variant {
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getInsets().toRect();
         Rect rect = getFrameRect(rectFunction, fraction);
         return Insets.of(rect);
+    }
+
+    /**
+     * Returns the interpolated scale for the given fraction.
+     *
+     * @param fraction The fraction value (between 0 and 1).
+     * @return The interpolated scale.
+     */
+    @NonNull
+    private Scale getScale(float fraction) {
+        if (mKeyFrames.isEmpty()) return Scale.DEFAULT_SCALE;
+        KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
+        KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
+        float fractionInBetween =
+                getKeyFrameFraction(
+                        keyFrame1.mFramePosition, keyFrame2.mFramePosition, fraction);
+
+        Scale scale1 = keyFrame1.mVariant.getScale();
+        Scale scale2 = keyFrame2.mVariant.getScale();
+
+        float sx = mFloatEvaluator.evaluate(fractionInBetween, scale1.getX(), scale2.getX());
+        float sy = mFloatEvaluator.evaluate(fractionInBetween, scale1.getY(), scale2.getY());
+
+        return new Scale(sx, sy);
+    }
+
+
+    /**
+     * Returns the interpolated corner radius for the given fraction.
+     *
+     * @param fraction The fraction value (between 0 and 1).
+     * @return The interpolated corner radius.
+     */
+    @NonNull
+    private Corner getCornerRadius(float fraction) {
+        if (mKeyFrames.isEmpty()) return Corner.DEFAULT_CORNER;
+        KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
+        KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
+        float fractionInBetween =
+                getKeyFrameFraction(
+                        keyFrame1.mFramePosition, keyFrame2.mFramePosition, fraction);
+
+        Corner corner1 = keyFrame1.mVariant.getCornerRadius();
+        Corner corner2 = keyFrame2.mVariant.getCornerRadius();
+
+        int topLeftCornerRadius = mIntEvaluator.evaluate(fractionInBetween,
+                corner1.getTopLeftRadius(), corner2.getTopLeftRadius());
+        int topRightCornerRadius = mIntEvaluator.evaluate(fractionInBetween,
+                corner1.getTopRightRadius(), corner2.getTopRightRadius());
+        int bottomLeftCornerRadius = mIntEvaluator.evaluate(fractionInBetween,
+                corner1.getBottomLeftRadius(), corner2.getBottomLeftRadius());
+        int bottomRightCornerRadius = mIntEvaluator.evaluate(fractionInBetween,
+                corner1.getBottomRightRadius(), corner2.getBottomRightRadius());
+
+        return new Corner(topLeftCornerRadius, topRightCornerRadius, bottomLeftCornerRadius,
+                bottomRightCornerRadius);
     }
 
     /**
@@ -291,19 +412,19 @@ public class KeyFrameVariant extends Variant {
         KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
         KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
         float fractionInBetween =
-                getKeyFrameFraction(
-                        keyFrame1.mFramePosition, keyFrame2.mFramePosition, fraction);
-        return mRectEvaluator.evaluate(fractionInBetween, rectFunction.apply(keyFrame1),
-                rectFunction.apply(keyFrame2));
+                getKeyFrameFraction(keyFrame1.mFramePosition, keyFrame2.mFramePosition, fraction);
+        return mRectEvaluator.evaluate(
+                fractionInBetween, rectFunction.apply(keyFrame1), rectFunction.apply(keyFrame2));
     }
 
     @NonNull
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder("KeyFrameVariant{ mid=")
-                .append(mIdName)
-                .append(", mFraction=")
-                .append(mFraction);
+        StringBuilder sb =
+                new StringBuilder("KeyFrameVariant{ mid=")
+                        .append(mIdName)
+                        .append(", mFraction=")
+                        .append(mFraction);
         for (KeyFrame keyFrame : mKeyFrames) {
             sb.append(", keyFrame=").append(keyFrame);
         }
@@ -335,7 +456,7 @@ public class KeyFrameVariant extends Variant {
      * @return The interpolated alpha.
      */
     private float getAlpha(float fraction) {
-        if (mKeyFrames.isEmpty()) return 1;
+        if (mKeyFrames.isEmpty()) return Alpha.DEFAULT_ALPHA;
         KeyFrame keyFrame1 = before(fraction);
         float alpha1 = (Objects.requireNonNull(keyFrame1).mVariant.getAlpha());
         KeyFrame keyFrame2 = after(fraction);
@@ -366,36 +487,19 @@ public class KeyFrameVariant extends Variant {
         /** Returns the {@link KeyFrameVariant} instance */
         @Override
         @NonNull
+        public KeyFrameVariant build(PanelState panelState) {
+            if (mParentId != null) {
+                mParent = panelState.getVariant(mParentId);
+            }
+            return build();
+        }
+
+        /** Returns the {@link KeyFrameVariant} instance */
+        @Override
+        @NonNull
         public KeyFrameVariant build() {
-            KeyFrameVariant variant;
-            if (mParent != null) {
-                variant = new KeyFrameVariant(mId, mParent, mIdName);
-            } else {
-                variant = new KeyFrameVariant(mId, mIdName);
-            }
+            KeyFrameVariant variant = new KeyFrameVariant(mId, mIdName);
 
-            if (mAlpha != null) {
-                variant.setAlpha(mAlpha);
-            }
-            if (mIsVisible != null) {
-                variant.setVisibility(mIsVisible);
-            }
-            if (mLayer != null) {
-                variant.setLayer(mLayer);
-            }
-            if (mBounds != null) {
-                variant.setBounds(new Rect(mBounds)); // Defensive copy
-            }
-            if (mCornerRadius != null) {
-                variant.setCornerRadius(mCornerRadius);
-            }
-            variant.setSafeBounds(new Rect((mSafeBounds != null) ? mSafeBounds : mBounds));
-            if (mInsets != null) {
-                variant.setInsets(
-                        Insets.of(mInsets.left, mInsets.top, mInsets.right, mInsets.bottom));
-            }
-
-            // Sort keyframes by frame position after adding them all.
             mKeyFrames.sort(Comparator.comparingInt(o -> o.mFramePosition));
             for (KeyFrame keyFrame : mKeyFrames) {
                 variant.addKeyFrame(keyFrame);

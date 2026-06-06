@@ -21,10 +21,9 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 
-/**
- * This class provides helper methods for working with XmlPullParser.
- */
+/** This class provides helper methods for working with XmlPullParser. */
 public class XmlPullParserHelper {
+
     /**
      * Skips an XML tag and all its contents.
      *
@@ -32,18 +31,34 @@ public class XmlPullParserHelper {
      * @throws XmlPullParserException If an error occurs during XML parsing.
      * @throws IOException If an I/O error occurs while reading the XML.
      */
-    static void skip(XmlPullParser parser) throws XmlPullParserException, IOException {
+    public static void throwIfUnknownTag(XmlPullParser parser)
+            throws XmlPullParserException, IOException {
         if (parser.getEventType() != XmlPullParser.START_TAG) throw new IllegalStateException();
-        int depth = 1;
-        while (depth != 0) {
-            switch (parser.next()) {
-                case XmlPullParser.END_TAG:
-                    depth--;
-                    break;
-                case XmlPullParser.START_TAG:
-                    depth++;
-                    break;
-            }
+
+        throw new XmlPullParserException(
+                "Unknown or unhandled XML tag: <" + parser.getName() + ">. "
+                        + "Please check if the tag is spelled correctly and its parser "
+                        + "is registered in CoreParserModule.");
+    }
+
+    /**
+     * Reads the text content from the current XML element.
+     *
+     * <p>This helper function assumes the parser is currently positioned on a START_TAG. It reads
+     * the text from the subsequent TEXT event and consumes the corresponding END_TAG to advance the
+     * parser.
+     *
+     * @param parser The XmlPullParser instance, positioned at a START_TAG.
+     * @return The text content of the element, or an empty string if the element is empty.
+     * @throws IOException if an I/O error occurs.
+     * @throws XmlPullParserException if the parser encounters an unexpected event type.
+     */
+    public static String readText(XmlPullParser parser) throws IOException, XmlPullParserException {
+        String result = "";
+        if (parser.next() == XmlPullParser.TEXT) {
+            result = parser.getText();
+            parser.nextTag();
         }
+        return result;
     }
 }

@@ -24,7 +24,7 @@ import androidx.lifecycle.Observer;
 
 import com.android.car.qc.QCItem;
 
-import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.List;
 
 /**
@@ -32,7 +32,7 @@ import java.util.List;
  */
 public abstract class BaseQCController implements QCItemCallback {
     protected final Context mContext;
-    protected final List<Observer<QCItem>> mObservers = new ArrayList<>();
+    protected final List<Observer<QCItem>> mObservers = new CopyOnWriteArrayList<>();
     protected boolean mShouldListen = false;
     protected boolean mWasListening = false;
     protected QCItem mQCItem;

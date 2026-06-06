@@ -18,32 +18,27 @@ package com.android.car.scalableui.model;
 import androidx.annotation.NonNull;
 
 /**
- * Represents a specific point (e.g., a position, value, or time) associated with
- * an event identifier.
- * <p>
- * This class is immutable; its state cannot be changed after creation. Instances
- * are typically created using the {@link Builder}.
+ * Represents a specific point (e.g., a position, value, or time) associated with an event
+ * identifier.
  *
+ * <p>This class is immutable; its state cannot be changed after creation. Instances are typically
+ * created using the {@link Builder}.
  */
 public class BreakPoint {
+    private static final String TAG = BreakPoint.class.getSimpleName();
 
     private final int mPoint;
     private final String mEventId;
 
-    /**
-     * Gets the event Id.
-     */
+    /** Gets the event Id. */
     public String getEventId() {
         return mEventId;
     }
 
-    /**
-     * Gets the point.
-     */
+    /** Gets the point. */
     public int getPoint() {
         return mPoint;
     }
-
 
     BreakPoint(int point, String eventId) {
         mPoint = point;
@@ -51,9 +46,10 @@ public class BreakPoint {
     }
 
     /** Builder for {@link BreakPoint} objects. */
-    public static class Builder {
+    public static class Builder implements LinearOffset.Builder<Builder> {
         private final int mPoint;
         private final String mEventId;
+        private int mOffset = 0;
 
         public Builder(Integer point, @NonNull String eventId) {
             if (point == null) {
@@ -63,19 +59,28 @@ public class BreakPoint {
             mEventId = eventId;
         }
 
+        @Override
+        public Builder addStartOffset(int offset) {
+            mOffset += offset;
+            return this;
+        }
+
+        @Override
+        public Builder addEndOffset(int offset) {
+            mOffset -= offset;
+            return this;
+        }
+
         /** Returns the {@link BreakPoint} instance */
         @NonNull
         public BreakPoint build() {
-            // Use the default if alpha wasn't set explicitly
-            return new BreakPoint(mPoint, mEventId);
+            int finalPoint = mPoint + mOffset;
+            return new BreakPoint(finalPoint, mEventId);
         }
     }
 
     @Override
     public String toString() {
-        return "BreakPoint{"
-                + "mPoint=" + mPoint
-                + ", mEventId='" + mEventId
-                + '}';
+        return "BreakPoint{" + "mPoint=" + mPoint + ", mEventId='" + mEventId + '}';
     }
 }

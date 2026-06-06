@@ -16,29 +16,25 @@
 
 package com.android.car.scalableui.model
 
-import android.platform.test.annotations.RequiresFlagsEnabled
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.car.scalableui.Flags
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
-
 @RunWith(AndroidJUnit4::class)
 class HunStateTest {
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXT_PANEL_UPDATES)
     fun builder_buildsCorrectly() {
         val panelId = "_Hun_Panel"
         val defaultVariant = "closed"
         val displayId = 1
 
-        val variant1 = mock(HunVariant::class.java)
-        val variant2 = mock(HunVariant::class.java)
+        val variant1 = mock(GravityVariant::class.java)
+        val variant2 = mock(GravityVariant::class.java)
         val transition1 = mock(Transition::class.java)
 
-        val builder = HunState.Builder(panelId)
+        val builder = HunState.Builder(panelId, PanelType.HUN)
         builder.setDefaultVariant(defaultVariant)
             .setDisplayId(displayId)
             .addVariant(variant1)

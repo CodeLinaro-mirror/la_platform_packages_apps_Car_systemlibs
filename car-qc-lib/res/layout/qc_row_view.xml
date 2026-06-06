@@ -146,7 +146,6 @@
                 android:id="@+id/qc_seekbar_wrapper"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:paddingTop="@dimen/qc_seekbar_padding_top"
                 android:focusable="true"
                 android:background="@drawable/qc_seekbar_wrapper_background"
                 android:clipChildren="false"

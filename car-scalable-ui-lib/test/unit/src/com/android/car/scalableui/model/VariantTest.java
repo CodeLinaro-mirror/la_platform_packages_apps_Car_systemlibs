@@ -44,7 +44,8 @@ public class VariantTest {
         base.setLayer(5);
         base.setCanFocusOnTransition(false);
         base.setAlpha(0.5f);
-        base.setCornerRadius(2);
+        base.setCornerRadius(new Corner.Builder().setRadius(2).build());
+        base.setScale(new Scale(1.5f, 2.5f));
 
         Variant variant = new Variant(VARIANT_ID, base, "");
 
@@ -54,7 +55,8 @@ public class VariantTest {
         assertThat(variant.getLayer()).isEqualTo(5);
         assertThat(variant.canFocusOnTransition()).isEqualTo(false);
         assertThat(variant.getAlpha()).isEqualTo(0.5f);
-        assertThat(variant.getCornerRadius()).isEqualTo(2);
+        assertThat(variant.getCornerRadius()).isEqualTo(new Corner.Builder().setRadius(2).build());
+        assertThat(variant.getScale()).isEqualTo(new Scale(1.5f, 2.5f));
     }
 
     @Test
@@ -67,7 +69,8 @@ public class VariantTest {
         assertThat(variant.getLayer()).isEqualTo(0); // Default Layer
         assertThat(variant.canFocusOnTransition()).isEqualTo(true); // Default focus
         assertThat(variant.getAlpha()).isEqualTo(1.0f); // Default Alpha
-        assertThat(variant.getCornerRadius()).isEqualTo(0); // Default Alpha
+        assertThat(variant.getCornerRadius()).isEqualTo(Corner.DEFAULT_CORNER); // Default Corner
+        assertThat(variant.getScale()).isEqualTo(Scale.DEFAULT_SCALE); // Default Scale
     }
 
     @Test
@@ -76,6 +79,7 @@ public class VariantTest {
         final String fromVariantId = "fromVariantId";
         Panel panel = mock(Panel.class);
         when(panel.getInsets()).thenReturn(mock(Insets.class));
+        when(panel.getTaskToolbarBounds()).thenReturn(new Rect());
         Variant fromVariant = new Variant(fromVariantId, "");
         Variant toVariant = new Variant(toVariantId, "");
         Interpolator interpolator = mock(Interpolator.class);
@@ -83,5 +87,42 @@ public class VariantTest {
         Animator animator = fromVariant.getAnimator(panel, toVariant, 1000, 0, interpolator);
 
         assertThat(animator).isNotNull();
+    }
+
+    @Test
+    public void testMatches() {
+        Variant variant1 =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setAlpha(0.5f)
+                        .setVisibility(true)
+                        .setLayer(1)
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setSafeBounds(new Rect(10, 10, 90, 90))
+                        .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
+                        .build();
+
+        Variant variant2 =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setAlpha(0.5f)
+                        .setVisibility(true)
+                        .setLayer(1)
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setSafeBounds(new Rect(10, 10, 90, 90))
+                        .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
+                        .build();
+
+        assertThat(variant1.matches(variant2)).isTrue();
+
+        Variant variant3 =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setAlpha(0.8f) // Different alpha
+                        .setVisibility(true)
+                        .setLayer(1)
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setSafeBounds(new Rect(10, 10, 90, 90))
+                        .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
+                        .build();
+
+        assertThat(variant1.matches(variant3)).isFalse();
     }
 }

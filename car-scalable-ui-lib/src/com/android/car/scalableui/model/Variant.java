@@ -33,10 +33,11 @@ import com.android.car.scalableui.panel.Panel;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 
 /**
  * Represents a specific visual state or variant of a {@code Panel}.
@@ -53,29 +54,26 @@ public class Variant {
     private final RectEvaluator mRectEvaluator = new RectEvaluator();
     private final IntEvaluator mIntEvaluator = new IntEvaluator();
 
-    @NonNull
-    protected String mId;
+    @NonNull protected String mId;
 
     public String mIdName;
     private float mAlpha;
     private boolean mIsVisible;
     private int mLayer;
     private boolean mCanFocusOnTransition;
-    private int mCornerRadius;
-    @NonNull
-    private Rect mBounds;
-    @NonNull
-    private Rect mSafeBounds;
-    @NonNull
-    private Insets mInsets;
-    @NonNull
-    private final Map<String, Decor> mDecors;
+    private Corner mCornerRadius;
+    @NonNull private Rect mBounds;
+    @NonNull private Rect mSafeBounds;
+    @NonNull private Insets mInsets;
+    @NonNull private final Map<String, Decor> mDecors;
+    @NonNull private Rect mTaskToolbarBounds;
+    @NonNull private Scale mScale;
 
     /**
      * Constructs a Variant object with the specified ID. This constructor is package-private and is
      * intended to be used by the VariantBuilder.
      *
-     * @param id     The ID of the variant.
+     * @param id The ID of the variant.
      * @param idName The name of res ID of this variant.
      */
     Variant(@NonNull String id, String idName) {
@@ -84,12 +82,14 @@ public class Variant {
 
         mBounds = new Rect();
         mSafeBounds = new Rect();
+        mTaskToolbarBounds = new Rect();
         mIsVisible = Visibility.DEFAULT_VISIBILITY;
         mLayer = Layer.DEFAULT_LAYER;
         mCanFocusOnTransition = Focus.DEFAULT_FOCUS_ON_TRANSITION;
         mAlpha = Alpha.DEFAULT_ALPHA;
-        mCornerRadius = Corner.DEFAULT_RADIUS;
+        mCornerRadius = Corner.DEFAULT_CORNER;
         mInsets = Insets.NONE;
+        mScale = Scale.DEFAULT_SCALE;
         mDecors = new HashMap<>();
     }
 
@@ -99,7 +99,7 @@ public class Variant {
      *
      * <p>If a base variant is provided, the new variant inherits its visual properties.
      *
-     * @param id   The ID of the variant.
+     * @param id The ID of the variant.
      * @param base The optional base variant to inherit properties from.
      */
     Variant(@NonNull String id, @NonNull Variant base, String idName) {
@@ -112,6 +112,8 @@ public class Variant {
         mAlpha = base.getAlpha();
         mCornerRadius = base.getCornerRadius();
         mInsets = base.getInsets();
+        mScale = base.getScale();
+        mDecors.putAll(base.getDecors());
     }
 
     /**
@@ -124,9 +126,7 @@ public class Variant {
         return mId;
     }
 
-    /**
-     * Returns the res ID name of the variant.
-     */
+    /** Returns the res ID name of the variant. */
     @NonNull
     public String getIdName() {
         return mIdName;
@@ -135,9 +135,9 @@ public class Variant {
     /**
      * Creates an animator to transition from the current state of a panel to this variant.
      *
-     * @param panel        The panel to animate.
-     * @param toVariant    The target variant to animate to.
-     * @param duration     The duration of the animation.
+     * @param panel The panel to animate.
+     * @param toVariant The target variant to animate to.
+     * @param duration The duration of the animation.
      * @param interpolator The interpolator to use for the animation.
      * @return An animator that animates the panel's properties to the target variant.
      */
@@ -153,8 +153,8 @@ public class Variant {
         } else {
             float fromAlpha = panel.getAlpha();
             float toAlpha = toVariant.getAlpha();
-            int fromCornerRadius = panel.getCornerRadius();
-            int toCornerRadius = toVariant.getCornerRadius();
+            Corner fromCornerRadius = panel.getCornerRadius();
+            Corner toCornerRadius = toVariant.getCornerRadius();
             Rect fromBounds = new Rect(panel.getBounds());
             Rect toBounds = new Rect(toVariant.getBounds());
             boolean isVisible = panel.isVisible() || toVariant.isVisible();
@@ -162,10 +162,15 @@ public class Variant {
             boolean canFocusOnTransition = toVariant.canFocusOnTransition();
             Rect fromInsets = panel.getInsets().toRect();
             Rect toInsets = toVariant.getInsets().toRect();
+            Scale fromScale = panel.getScale();
+            Scale toScale = toVariant.getScale();
+            Rect fromTaskToolbarBounds = new Rect(panel.getTaskToolbarBounds());
+            Rect toTaskToolbarBounds = new Rect(toVariant.getTaskToolbarBounds());
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1);
             valueAnimator.setDuration(duration);
             valueAnimator.setStartDelay(delay);
             valueAnimator.setInterpolator(interpolator);
+            Corner.Builder builder = new Corner.Builder();
             valueAnimator.addUpdateListener(
                     animator -> {
                         panel.setVisibility(isVisible);
@@ -176,12 +181,38 @@ public class Variant {
                         panel.setBounds(bounds);
                         float alpha = mFloatEvaluator.evaluate(fraction, fromAlpha, toAlpha);
                         panel.setAlpha(alpha);
-                        int radius = mIntEvaluator.evaluate(fraction, fromCornerRadius,
-                                toCornerRadius);
-                        panel.setCornerRadius(radius);
-                        Rect insets = mRectEvaluator.evaluate(fraction, fromInsets,
-                                toInsets);
+                        builder.setTopLeftRadius(
+                                mIntEvaluator.evaluate(
+                                        fraction,
+                                        fromCornerRadius.getTopLeftRadius(),
+                                        toCornerRadius.getTopLeftRadius()));
+                        builder.setTopRightRadius(
+                                mIntEvaluator.evaluate(
+                                        fraction,
+                                        fromCornerRadius.getTopRightRadius(),
+                                        toCornerRadius.getTopRightRadius()));
+                        builder.setBottomLeftRadius(
+                                mIntEvaluator.evaluate(
+                                        fraction,
+                                        fromCornerRadius.getBottomLeftRadius(),
+                                        toCornerRadius.getBottomLeftRadius()));
+                        builder.setBottomRightRadius(
+                                mIntEvaluator.evaluate(
+                                        fraction,
+                                        fromCornerRadius.getBottomRightRadius(),
+                                        toCornerRadius.getBottomRightRadius()));
+                        panel.setCornerRadius(builder.build());
+                        Rect insets = mRectEvaluator.evaluate(fraction, fromInsets, toInsets);
                         panel.setInsets(Insets.of(insets));
+                        float sx = mFloatEvaluator.evaluate(
+                                fraction, fromScale.getX(), toScale.getX());
+                        float sy = mFloatEvaluator.evaluate(
+                                fraction, fromScale.getY(), toScale.getY());
+                        panel.setScale(new Scale(sx, sy));
+                        Rect taskToolbarBounds =
+                                mRectEvaluator.evaluate(
+                                        fraction, fromTaskToolbarBounds, toTaskToolbarBounds);
+                        panel.setTaskToolbarBounds(taskToolbarBounds);
                         if (DEBUG) {
                             Log.d(TAG, "Panel updated: " + panel);
                         }
@@ -300,12 +331,21 @@ public class Variant {
         mSafeBounds = safeBounds;
     }
 
+    @NonNull
+    public Rect getTaskToolbarBounds() {
+        return mTaskToolbarBounds;
+    }
+
+    protected void setTaskToolbarBounds(@NonNull Rect taskToolbarBounds) {
+        mTaskToolbarBounds = taskToolbarBounds;
+    }
+
     /**
      * Returns the corner radius of the variant.
      *
      * @return The corner radius of the variant.
      */
-    public int getCornerRadius() {
+    public Corner getCornerRadius() {
         return mCornerRadius;
     }
 
@@ -314,7 +354,7 @@ public class Variant {
      *
      * @param radius The corner radius to set.
      */
-    protected void setCornerRadius(int radius) {
+    protected void setCornerRadius(Corner radius) {
         mCornerRadius = radius;
     }
 
@@ -326,19 +366,36 @@ public class Variant {
         return mInsets;
     }
 
-    /**
-     * Sets insets.
-     * This is essentially the panel's insets.
-     */
+    /** Sets insets. This is essentially the panel's insets. */
     protected void setInsets(@NonNull Insets insets) {
         mInsets = insets;
     }
 
-    private void setDecors(@NonNull Set<Decor> decors) {
+    /**
+     * Gets the scale of the variant.
+     *
+     * @return The {@link Scale} of the variant.
+     */
+    @NonNull
+    public Scale getScale() {
+        return mScale;
+    }
+
+    /**
+     * Sets the scale of the variant.
+     *
+     * @param scale The scale to set.
+     */
+    protected void setScale(@NonNull Scale scale) {
+        mScale = scale;
+    }
+
+    protected void setDecors(@NonNull Set<Decor> decors) {
         mDecors.clear();
-        decors.forEach(decor -> {
-            mDecors.put(decor.getId(), decor);
-        });
+        decors.forEach(
+                decor -> {
+                    mDecors.put(decor.getId(), decor);
+                });
     }
 
     /**
@@ -353,66 +410,154 @@ public class Variant {
     @Override
     @NonNull
     public String toString() {
-        String decorString = mDecors.isEmpty()
-                ? "empty"
-                : mDecors.entrySet()
-                .stream()
-                .map(entry -> entry.getKey() + "=" + entry.getValue())
-                .collect(Collectors.joining(" , "));
+        String decorString =
+                mDecors.isEmpty()
+                        ? "empty"
+                        : mDecors.entrySet().stream()
+                                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                                .collect(Collectors.joining(" , "));
 
         return "Variant{"
-                + "\n\tmIdName=" + mIdName
-                + "\n\tmAlpha=" + mAlpha
-                + "\n\tmIsVisible=" + mIsVisible
-                + "\n\tmLayer=" + mLayer
-                + "\n\tmCanFocusOnTransition=" + mCanFocusOnTransition
-                + "\n\tmBounds=" + mBounds
-                + "\n\tmSafeBounds=" + mSafeBounds
-                + "\n\tmCornerRadius=" + mCornerRadius
-                + "\n\tmInsets=" + mInsets
-                + "\n\tmDecors=" + decorString
+                + "\n\tmId="
+                + mId
+                + "\n\tmIdName="
+                + mIdName
+                + "\n\tmAlpha="
+                + mAlpha
+                + "\n\tmIsVisible="
+                + mIsVisible
+                + "\n\tmLayer="
+                + mLayer
+                + "\n\tmCanFocusOnTransition="
+                + mCanFocusOnTransition
+                + "\n\tmBounds="
+                + mBounds
+                + "\n\tmSafeBounds="
+                + mSafeBounds
+                + "\n\tmTaskToolbarBounds="
+                + mTaskToolbarBounds
+                + "\n\tmCornerRadius="
+                + mCornerRadius
+                + "\n\tmInsets="
+                + mInsets
+                + "\n\tmScale="
+                + mScale
+                + "\n\tmDecors="
+                + decorString
                 + '}';
     }
 
-    /**
-     * Returns a map of id to {@code Decor} pair.
-     */
+    /** Returns a map of id to {@code Decor} pair. */
     @NonNull
     public Map<String, Decor> getDecors() {
         return mDecors;
     }
 
+    /**
+     * Checks if this variant has the same critical properties as the provided variant.
+     *
+     * <p>The properties compared in this method are selected based on whether a window transaction
+     * is needed to update the delta value. If a window transaction is required (e.g., for bounds,
+     * visibility, or layer), the value is considered critical.
+     *
+     * <p>Note that properties like corner radius and insets are excluded from this check because
+     * they do not require a window transaction to update.
+     *
+     * @param variant The variant to compare against.
+     * @return {@code true} if the critical properties match; {@code false} otherwise.
+     */
+    public boolean matches(Variant variant) {
+        return Float.compare(mAlpha, variant.mAlpha) == 0
+                && mIsVisible == variant.mIsVisible
+                && mLayer == variant.mLayer
+                && Objects.equals(mId, variant.mId)
+                && Objects.equals(mIdName, variant.mIdName)
+                && Objects.equals(mBounds, variant.mBounds)
+                && Objects.equals(mSafeBounds, variant.mSafeBounds)
+                && Objects.equals(mTaskToolbarBounds, variant.mTaskToolbarBounds)
+                && Objects.equals(mScale, variant.mScale);
+    }
+
+    /**
+     * Compares two lists of variants to determine if they represent the same set of critical visual
+     * states.
+     *
+     * <p>This method verifies that both lists have the same size and that every variant in the new
+     * list has a corresponding variant in the old list (matched by ID name) that satisfies {@link
+     * #matches(Variant)}.
+     *
+     * <p>The comparison focuses on properties that require a window transaction to update (e.g.,
+     * bounds, visibility, layer), while ignoring properties that can be updated without one (e.g.,
+     * corner radius, insets). The comparison is order-independent.
+     *
+     * @param oldVariants The list of original variants.
+     * @param newVariants The list of new variants to compare against.
+     * @return {@code true} if both lists contain the same set of critical variants; {@code false}
+     *     otherwise.
+     */
+    public static boolean matchesVariantList(
+            @NonNull List<Variant> oldVariants, @NonNull List<Variant> newVariants) {
+        if (oldVariants.size() != newVariants.size()) {
+            return false;
+        }
+
+        // Use IdName as the key for the map since id is android resource id and may change after
+        // asset update.
+        Map<String, Variant> oldVariantsMap =
+                oldVariants.stream()
+                        .collect(
+                                Collectors.toMap(
+                                        Variant::getIdName,
+                                        variant -> variant,
+                                        (existing, replacement) -> existing));
+        for (Variant variant : newVariants) {
+            if (!oldVariantsMap.containsKey(variant.getIdName())) {
+                return false;
+            } else {
+                Variant oldVariant = oldVariantsMap.get(variant.getIdName());
+                if (!oldVariant.matches(variant)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Builder for {@link Variant} objects. */
     public static class Builder {
-        @NonNull
-        protected String mId;
-        @NonNull
-        protected String mIdName;
-        @Nullable
-        protected Float mAlpha;
-        @Nullable
-        protected Boolean mIsVisible;
-        @Nullable
-        protected Integer mLayer;
-        @Nullable
-        protected Boolean mCanFocusOnTransition;
-        @Nullable
-        protected Rect mBounds;
-        @Nullable
-        protected Rect mSafeBounds;
-        @Nullable
-        protected Integer mCornerRadius;
-        @Nullable
-        protected Insets mInsets;
-        @Nullable
-        protected Variant mParent;
-        @NonNull
-        private Set<Decor> mDecors;
+        @NonNull protected String mId;
+        @NonNull protected String mIdName;
+        @Nullable protected Float mAlpha;
+        @Nullable protected Boolean mIsVisible;
+        @Nullable protected Integer mLayer;
+        @Nullable protected Boolean mCanFocusOnTransition;
+        @Nullable protected Rect mBounds;
+        @Nullable protected Rect mSafeBounds;
+        @Nullable protected Rect mTaskToolbarBounds;
+        @Nullable protected Corner mCornerRadius;
+        @Nullable protected Insets mInsets;
+        @Nullable protected Scale mScale;
+        @Nullable protected Variant mParent;
+        @Nullable protected String mParentId;
+        @NonNull protected Set<Decor> mDecors;
+        @Nullable protected String mPanelId;
 
         public Builder(@NonNull String id, @NonNull String idName) {
             mId = id;
             mDecors = new HashSet<>();
             mIdName = idName;
+        }
+
+        /** Sets the panel ID this variant belongs to. */
+        public Builder setPanelId(@Nullable String panelId) {
+            mPanelId = panelId;
+            return this;
+        }
+
+        /** Gets the panel ID this variant belongs to. */
+        @Nullable
+        public String getPanelId() {
+            return mPanelId;
         }
 
         /** Sets alpha */
@@ -454,8 +599,14 @@ public class Variant {
             return this;
         }
 
+        /** Sets TaskToolBar bounds. This is an area used to show TaskToolBar. */
+        public Builder setTaskToolbarBounds(@NonNull Rect taskToolbarBounds) {
+            mTaskToolbarBounds = taskToolbarBounds;
+            return this;
+        }
+
         /** Sets corner radius */
-        public Builder setCornerRadius(@NonNull Integer cornerRadius) {
+        public Builder setCornerRadius(@NonNull Corner cornerRadius) {
             mCornerRadius = cornerRadius;
             return this;
         }
@@ -466,9 +617,21 @@ public class Variant {
             return this;
         }
 
-        /** Sets parent */
+        /** Sets scale */
+        public Builder setScale(@NonNull Scale scale) {
+            mScale = scale;
+            return this;
+        }
+
+        /** Sets the parent variant for this variant. */
         public Builder setParent(@Nullable Variant parent) {
             mParent = parent;
+            return this;
+        }
+
+        /** Sets the parent variant id for this variant. */
+        public Builder setParentId(@Nullable String parentId) {
+            mParentId = parentId;
             return this;
         }
 
@@ -476,6 +639,19 @@ public class Variant {
         public Builder addDecor(Decor decor) {
             mDecors.add(decor);
             return this;
+        }
+
+        /**
+         * Builds the instance of the variant.
+         *
+         * @param panelState the panel state to resolve the parent variant from
+         */
+        @Nullable
+        public Variant build(@NonNull PanelState panelState) {
+            if (mParentId != null) {
+                mParent = panelState.getVariant(mParentId);
+            }
+            return build();
         }
 
         /** Returns the {@link Variant} instance */
@@ -508,12 +684,18 @@ public class Variant {
             } else if (mBounds != null) {
                 variant.setSafeBounds(new Rect(mBounds)); // Defensive copy
             }
+            if (mTaskToolbarBounds != null) {
+                variant.setTaskToolbarBounds(new Rect(mTaskToolbarBounds)); // Defensive copy
+            }
             if (mCornerRadius != null) {
                 variant.setCornerRadius(mCornerRadius);
             }
             if (mInsets != null) {
                 variant.setInsets(
                         Insets.of(mInsets.left, mInsets.top, mInsets.right, mInsets.bottom));
+            }
+            if (mScale != null) {
+                variant.setScale(mScale);
             }
             if (!mDecors.isEmpty()) {
                 variant.setDecors(mDecors);
