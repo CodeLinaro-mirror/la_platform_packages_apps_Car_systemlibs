@@ -96,6 +96,9 @@ public class PanelState implements Cloneable {
         mRunningAnimator = other.mRunningAnimator;
         mCurrentVariant = other.mCurrentVariant;
         mPendingControllerId = other.mPendingControllerId;
+        mRestart = other.mRestart;
+        mTaskBehavior = other.mTaskBehavior;
+        mPanelControllerMetadata = other.mPanelControllerMetadata;
     }
 
     /** Returns id */
@@ -112,6 +115,12 @@ public class PanelState implements Cloneable {
     /** Adds variant */
     public void addVariant(@NonNull Variant variant) {
         mVariants.add(variant);
+    }
+
+    /** Removes variant with given id */
+    public void removeVariant(@NonNull String idOrName) {
+        mVariants.removeIf(variant -> variant != null
+                && (variant.getId().equals(idOrName) || variant.getIdName().equals(idOrName)));
     }
 
     /** Adds transition */
@@ -164,16 +173,7 @@ public class PanelState implements Cloneable {
         return null;
     }
 
-    /** Returns variant with the given id name */
-    @Nullable
-    public Variant getVariantByName(@NonNull String name) {
-        for (Variant variant : mVariants) {
-            if (variant.getIdName().equals(name)) {
-                return variant;
-            }
-        }
-        return null;
-    }
+
 
     /** Sets variant with the given id */
     public void setVariant(@NonNull String id) {

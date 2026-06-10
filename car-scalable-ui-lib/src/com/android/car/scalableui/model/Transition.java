@@ -46,8 +46,8 @@ public class Transition {
     @NonNull private final Variant mToVariant;
     @NonNull private final List<Event> mEvents;
     @Nullable private final Animator mAnimator;
-    @NonNull private final Interpolator mDefaultInterpolator;
-    private final long mDefaultDuration;
+    @NonNull private final Interpolator mInterpolator;
+    private final long mDuration;
     private final long mDelay;
 
     /**
@@ -73,8 +73,8 @@ public class Transition {
         mAnimator = animator;
         mEvents = events;
         mDelay = delay;
-        mDefaultDuration = defaultDuration >= 0 ? defaultDuration : DEFAULT_DURATION;
-        mDefaultInterpolator =
+        mDuration = defaultDuration >= 0 ? defaultDuration : DEFAULT_DURATION;
+        mInterpolator =
                 defaultInterpolator != null
                         ? defaultInterpolator
                         : new AccelerateDecelerateInterpolator();
@@ -133,7 +133,7 @@ public class Transition {
             return animator;
         }
         return fromVariant.getAnimator(
-                panel, mToVariant, mDefaultDuration, mDelay, mDefaultInterpolator);
+                panel, mToVariant, mDuration, mDelay, mInterpolator);
     }
 
     /**
@@ -150,6 +150,33 @@ public class Transition {
         return false;
     }
 
+    /**
+     * Returns the duration of the transition.
+     *
+     * @return The duration in milliseconds.
+     */
+    public long getDuration() {
+        return mDuration;
+    }
+
+    /**
+     * Returns the delay of the transition.
+     *
+     * @return The delay in milliseconds.
+     */
+    public long getDelay() {
+        return mDelay;
+    }
+
+    /**
+     * Returns the interpolator used for the transition.
+     *
+     * @return The {@link Interpolator} instance.
+     */
+    public Interpolator getInterpolator() {
+        return mInterpolator;
+    }
+
     @Override
     @NonNull
     public String toString() {
@@ -162,10 +189,10 @@ public class Transition {
                 + mEvents
                 + ", mAnimator="
                 + mAnimator
-                + ", mDefaultInterpolator="
-                + mDefaultInterpolator
-                + ", mDefaultDuration="
-                + mDefaultDuration
+                + ", mInterpolator="
+                + mInterpolator
+                + ", mDuration="
+                + mDuration
                 + ", mDelay="
                 + mDelay
                 + '}';
@@ -177,8 +204,8 @@ public class Transition {
         @NonNull private Variant mToVariant;
         @NonNull private List<Event> mEvents;
         @Nullable private Animator mAnimator;
-        @Nullable private Interpolator mDefaultInterpolator;
-        @Nullable private Long mDefaultDuration; // Use boxed type Long
+        @Nullable private Interpolator mInterpolator;
+        @Nullable private Long mDuration; // Use boxed type Long
         private long mDelay;
 
         public Builder(@Nullable Variant fromVariant, @NonNull Variant toVariant) {
@@ -223,8 +250,8 @@ public class Transition {
         }
 
         /** Sets default duration */
-        public Builder setDefaultDuration(long duration) {
-            mDefaultDuration = duration;
+        public Builder setDuration(long duration) {
+            mDuration = duration;
             return this;
         }
 
@@ -235,8 +262,8 @@ public class Transition {
         }
 
         /** Sets default interpolator */
-        public Builder setDefaultInterpolator(@Nullable Interpolator interpolator) {
-            mDefaultInterpolator = interpolator;
+        public Builder setInterpolator(@Nullable Interpolator interpolator) {
+            mInterpolator = interpolator;
             return this;
         }
 
@@ -251,9 +278,9 @@ public class Transition {
                     mToVariant,
                     mEvents,
                     mAnimator,
-                    mDefaultDuration != null ? mDefaultDuration : DEFAULT_DURATION,
+                    mDuration != null ? mDuration : DEFAULT_DURATION,
                     mDelay,
-                    mDefaultInterpolator);
+                    mInterpolator);
         }
     }
 }

@@ -652,16 +652,12 @@ public class Variant {
             return build();
         }
 
-        /** Returns the {@link Variant} instance */
-        @NonNull
-        public Variant build() {
-            Variant variant;
-            if (mParent != null) {
-                variant = new Variant(mId, mParent, mIdName);
-            } else {
-                variant = new Variant(mId, mIdName);
-            }
-
+        /**
+         * Populates the given variant with the properties configured in this builder.
+         *
+         * @param variant the variant to populate
+         */
+        protected void populate(@NonNull Variant variant) {
             if (mAlpha != null) {
                 variant.setAlpha(mAlpha);
             }
@@ -711,6 +707,18 @@ public class Variant {
             if (!mDecors.isEmpty()) {
                 variant.setDecors(mDecors);
             }
+        }
+
+        /** Returns the {@link Variant} instance */
+        @NonNull
+        public Variant build() {
+            Variant variant;
+            if (mParent != null) {
+                variant = new Variant(mId, mParent, mIdName);
+            } else {
+                variant = new Variant(mId, mIdName);
+            }
+            populate(variant);
             return variant;
         }
 
