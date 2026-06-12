@@ -29,6 +29,7 @@ import android.view.animation.Interpolator;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.car.scalableui.loader.xml.parser.BoundsParser;
 import com.android.car.scalableui.panel.Panel;
 
 import java.util.HashMap;
@@ -680,12 +681,25 @@ public class Variant {
                 variant.setBounds(new Rect(mBounds)); // Defensive copy
             }
             if (mSafeBounds != null) {
-                variant.setSafeBounds(new Rect(mSafeBounds)); // Defensive copy
+                Rect safeBounds = new Rect(mSafeBounds); // Defensive copy
+                if (variant.getBounds() != null) {
+                    reconcileInnerBounds(safeBounds, variant.getBounds(),
+                            BoundsParser.SAFE_BOUNDS_TAG);
+                }
+                variant.setSafeBounds(safeBounds);
             } else if (mBounds != null) {
                 variant.setSafeBounds(new Rect(mBounds)); // Defensive copy
             }
             if (mTaskToolbarBounds != null) {
-                variant.setTaskToolbarBounds(new Rect(mTaskToolbarBounds)); // Defensive copy
+                Rect toolbarBounds = new Rect(mTaskToolbarBounds); // Defensive copy
+                if (variant.getBounds() != null) {
+                    reconcileInnerBounds(toolbarBounds, variant.getBounds(),
+                            BoundsParser.TASK_TOOLBAR_BOUNDS_TAG);
+                }
+                if (variant.getSafeBounds() != null) {
+                    alignToolbarWithSafeBounds(toolbarBounds, variant.getSafeBounds());
+                }
+                variant.setTaskToolbarBounds(toolbarBounds);
             }
             if (mCornerRadius != null) {
                 variant.setCornerRadius(mCornerRadius);
@@ -701,6 +715,101 @@ public class Variant {
                 variant.setDecors(mDecors);
             }
             return variant;
+        }
+
+        /**
+         * Reconciles the Task Toolbar bounds to align flush against the Safe Region bounds if they
+         * physically overlap.
+         *
+         * <p>When Android parses Panel geometries defined using density-independent pixels (dp),
+         * independent coordinate rounding can cause a Task Toolbar and a Safe Region to overlap
+         * by exactly one pixel. If this occurs, this method finds the overlapping edge (top,
+         * bottom, left, or right) and automatically snaps the toolbar's boundary to sit perfectly
+         * flush against the Safe Region without throwing an exception or altering fundamental
+         * usable panel space.
+         *
+         * @param toolbarBounds The Task Toolbar Rect to reconcile.
+         * @param safeBounds The Safe Region Rect to align against.
+         */
+        private static void alignToolbarWithSafeBounds(@NonNull Rect toolbarBounds,
+                @NonNull Rect safeBounds) {
+            if (!Rect.intersects(safeBounds, toolbarBounds)) {
+                return;
+            }
+            Log.w(TAG, "Reconciling taskToolbarBounds " + toolbarBounds
+                    + " to align with safeBounds " + safeBounds);
+            if (toolbarBounds.top < safeBounds.top && toolbarBounds.bottom > safeBounds.top) {
+                toolbarBounds.bottom = safeBounds.top;
+            } else if (toolbarBounds.bottom > safeBounds.bottom
+                    && toolbarBounds.top < safeBounds.bottom) {
+                toolbarBounds.top = safeBounds.bottom;
+            } else if (toolbarBounds.left < safeBounds.left
+                    && toolbarBounds.right > safeBounds.left) {
+                toolbarBounds.right = safeBounds.left;
+            } else if (toolbarBounds.right > safeBounds.right
+                    && toolbarBounds.left < safeBounds.right) {
+                toolbarBounds.left = safeBounds.right;
+            }
+        }
+
+        /**
+         * Reconciles internal bounds (such as SafeBounds or TaskToolbarBounds) to fit perfectly
+         * within their overarching parent container bounds while preserving their exact original
+         * width and height.
+         *
+         * <p>When Android parses Panel geometries defined using density-independent pixels (dp),
+         * independent rounding of top/bottom or left/right coordinates across different starting
+         * positions (e.g., open vs. closed states) can introduce an off-by-one pixel discrepancy.
+         * If this discrepancy causes an internal safe region to extend past the overarching parent
+         * task, system Window Management strict containment checks completely abort compatibility
+         * safe region overrides.
+         *
+         * <p>This method prevents these layout rejections by auditing fundamental size
+         * compatibility and shifting/translating the entire inner box upwards or sideways to absorb
+         * any overhang.
+         *
+         * @param inner The internal Rect to reconcile (e.g., SafeBounds).
+         * @param parent The overarching parent container Rect (e.g., total variant Bounds).
+         * @param name The descriptive name of the inner bounds (used for error logging).
+         * @throws IllegalStateException If the inner box is fundamentally larger than the parent.
+         */
+        private static void reconcileInnerBounds(@NonNull Rect inner, @NonNull Rect parent,
+                @NonNull String name) {
+            if (parent.contains(inner)) {
+                return;
+            }
+
+            int origWidth = inner.width();
+            int origHeight = inner.height();
+
+            if (origWidth > parent.width() || origHeight > parent.height()) {
+                throw new IllegalStateException("Cannot reconcile " + name + " " + inner
+                        + " to fit inside bounds " + parent
+                        + " while preserving original dimensions ("
+                        + origWidth + "x" + origHeight + ")");
+            }
+
+            if (inner.right > parent.right) {
+                inner.offset(parent.right - inner.right, 0);
+            }
+            if (inner.left < parent.left) {
+                inner.offset(parent.left - inner.left, 0);
+            }
+
+            if (inner.bottom > parent.bottom) {
+                inner.offset(0, parent.bottom - inner.bottom);
+            }
+            if (inner.top < parent.top) {
+                inner.offset(0, parent.top - inner.top);
+            }
+
+            if (!parent.contains(inner)) {
+                throw new IllegalStateException("Failed to contain " + name + " " + inner
+                        + " inside " + parent);
+            }
+
+            Log.w(TAG, "Reconciled " + name + " to " + inner + " (preserved "
+                    + origWidth + "x" + origHeight + ")");
         }
     }
 }
