@@ -52,6 +52,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -155,7 +156,7 @@ public class StateManager {
      * @param force  If the transition should apply even if the variants are considered the same
      */
     public static PanelTransaction handleEvents(List<Event> events, boolean force) {
-        logIfDebuggable("handleEvents " + events);
+        logIfDebuggable(() -> "handleEvents " + events);
         PanelTransaction.Builder panelTransactionBuilder = new PanelTransaction.Builder();
 
         if (events.isEmpty()) {
@@ -178,7 +179,7 @@ public class StateManager {
 
                 Pair<Transition, Event> toApply = getTransitionForEvents(panelState, events);
                 if (toApply == null) {
-                    logIfDebuggable("No transition for " + panelState.getId());
+                    logIfDebuggable(() -> "No transition for " + panelState.getId());
                     panelTransactionBuilder.addLockedPanelId(panelState.getId());
                     continue;
                 }
@@ -192,7 +193,7 @@ public class StateManager {
                 Variant fromVariant = panelState.getCurrentVariant();
 
                 if (fromVariant == null) {
-                    logIfDebuggable("fromVariant is null for " + panel.getPanelId());
+                    logIfDebuggable(() -> "fromVariant is null for " + panel.getPanelId());
                     panelTransactionBuilder.addLockedPanelId(panelState.getId());
                     continue;
                 } else if (toVariant == null) {
@@ -206,7 +207,8 @@ public class StateManager {
                         && !(toVariant instanceof KeyFrameVariant)) {
                     // Fraction in KeyFrameVariant is not updated at this point, cannot use for
                     // comparison.
-                    logIfDebuggable("FromVariant is the same as toVariant, " + panelState.getId());
+                    logIfDebuggable(
+                            () -> "FromVariant is the same as toVariant, " + panelState.getId());
                     panelTransactionBuilder.addLockedPanelId(panelState.getId());
                     continue;
                 }
@@ -226,12 +228,12 @@ public class StateManager {
                             applyState(panelState);
                         }
                     });
-                    logIfDebuggable("add animator for " + panelState.getId());
+                    logIfDebuggable(() -> "add animator for " + panelState.getId());
                     panelTransactionBuilder.addAnimator(panelState.getId(), animator);
                     changedPanelIds.add(panelState.getId());
                 } else if (!panelState.isAnimating()) {
                     // Force apply the new state if there is no on going animation.
-                    logIfDebuggable("No animator for " + panelState.getId());
+                    logIfDebuggable(() -> "No animator for " + panelState.getId());
                     panelState.setVariant(toVariant.getId(), appliedEvent);
                     applyState(panelState);
                     // Instantly apply both the before and after panel state change runnables for
@@ -242,7 +244,7 @@ public class StateManager {
                     getInstance().getAfterPanelStateChangeRunnable(Set.of(panelState.getId()),
                             panelStatesCopy).run();
                 }
-                logIfDebuggable(
+                logIfDebuggable(() ->
                         "add transition for " + panelState.getId() + " for event " + appliedEvent);
                 if (toVariant instanceof KeyFrameVariant) {
                     panelTransactionBuilder.setHasWindowChanges(false);
@@ -351,7 +353,7 @@ public class StateManager {
     public static void reloadPanelState(@NonNull Map<String, PanelState> newPanelStates) {
         synchronized (mPanelStatesWriteLock) {
             if (matches(getInstance().getPanelStates(), newPanelStates)) {
-                logIfDebuggable("Update panels");
+                logIfDebuggable(() -> "Update panels");
                 for (Map.Entry<String, PanelState> entry : newPanelStates.entrySet()) {
                     PanelState oldPanelState = getInstance().getPanelStates().get(entry.getKey());
                     Variant variant = oldPanelState.getCurrentVariant();
@@ -367,7 +369,7 @@ public class StateManager {
                 // Reset panel visual properties
                 handlePanelReset();
             } else {
-                logIfDebuggable("Recreate panels");
+                logIfDebuggable(() -> "Recreate panels");
                 // Remove old panel. WM try to set state for old panel after orientation change,
                 // cause states from scalableUI to not apply correctly.
                 PanelPool.getInstance().clearPanels();
@@ -376,9 +378,9 @@ public class StateManager {
                         entry -> !newPanelStates.containsKey(entry.getKey()));
                 // Add new panels.
                 newPanelStates.forEach((id, panelState) -> {
-                    logIfDebuggable("update or add " + id);
+                    logIfDebuggable(() -> "update or add " + id);
                     if (getInstance().getPanelStates().containsKey(id)) {
-                        logIfDebuggable("update " + id);
+                        logIfDebuggable(() -> "update " + id);
                         updatePanelState(panelState);
                     }
                     addState(panelState);
@@ -411,7 +413,7 @@ public class StateManager {
                 PanelState oldPanelState = entry.getValue();
                 PanelState newPanelState = newPanelStates.get(entry.getKey());
                 if (!oldPanelState.matches(newPanelState)) {
-                    logIfDebuggable(
+                    logIfDebuggable(() ->
                             entry.getKey() + ", new panel state doesn't match old panel state.");
                     return false;
                 }
@@ -447,11 +449,13 @@ public class StateManager {
         if (currentVariant != null) {
             String variantId = currentVariant.getId();
             Variant targetVariant = panelState.getVariant(variantId);
-            logIfDebuggable("updatePanel, found variant by id " + targetVariant);
+            Variant finalTargetVariant = targetVariant;
+            logIfDebuggable(() -> "updatePanel, found variant by id " + finalTargetVariant);
             if (targetVariant == null) {
                 String variantIdName = currentVariant.getIdName();
                 targetVariant = panelState.getVariantByName(variantIdName);
-                logIfDebuggable("updatePanel, found variant by name " + targetVariant);
+                Variant finalTargetVariant1 = targetVariant;
+                logIfDebuggable(() -> "updatePanel, found variant by name " + finalTargetVariant1);
             }
             if (targetVariant != null) {
                 panelState.setVariant(targetVariant.getId());
@@ -466,9 +470,9 @@ public class StateManager {
         return mPanelStates;
     }
 
-    private static void logIfDebuggable(String msg) {
+    private static void logIfDebuggable(Supplier<String> msg) {
         if (DEBUG) {
-            Log.d(TAG, msg);
+            Log.d(TAG, msg.get());
         }
     }
 
