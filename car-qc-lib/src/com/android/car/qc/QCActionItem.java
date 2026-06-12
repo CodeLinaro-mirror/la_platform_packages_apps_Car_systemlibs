@@ -36,11 +36,24 @@ public class QCActionItem extends QCItem {
     private PendingIntent mAction;
     private PendingIntent mDisabledClickAction;
     private String mContentDescription;
+    private String mText;
 
+    @Deprecated
     public QCActionItem(@NonNull @QCItemType String type, boolean isChecked, boolean isEnabled,
             boolean isAvailable, boolean isClickable, boolean isClickableWhileDisabled,
             @Nullable Icon icon, @Nullable String contentDescription,
             @Nullable PendingIntent action, @Nullable PendingIntent disabledClickAction) {
+        this(type, isChecked, isEnabled, isAvailable, isClickable,
+                isClickableWhileDisabled, icon, contentDescription, action,
+                disabledClickAction, null);
+    }
+
+
+    public QCActionItem(@NonNull @QCItemType String type, boolean isChecked, boolean isEnabled,
+            boolean isAvailable, boolean isClickable, boolean isClickableWhileDisabled,
+            @Nullable Icon icon, @Nullable String contentDescription,
+            @Nullable PendingIntent action, @Nullable PendingIntent disabledClickAction,
+            @Nullable String text) {
         super(type, isEnabled, isClickableWhileDisabled);
         mIsChecked = isChecked;
         mIsAvailable = isAvailable;
@@ -49,6 +62,7 @@ public class QCActionItem extends QCItem {
         mContentDescription = contentDescription;
         mAction = action;
         mDisabledClickAction = disabledClickAction;
+        mText = text;
     }
 
     public QCActionItem(@NonNull Parcel in) {
@@ -72,6 +86,10 @@ public class QCActionItem extends QCItem {
         if (hasDisabledClickAction) {
             mDisabledClickAction = PendingIntent.CREATOR.createFromParcel(in);
         }
+        boolean hasText = in.readBoolean();
+        if (hasText) {
+            mText = in.readString();
+        }
     }
 
     @Override
@@ -80,7 +98,8 @@ public class QCActionItem extends QCItem {
         dest.writeBoolean(mIsChecked);
         dest.writeBoolean(mIsAvailable);
         dest.writeBoolean(mIsClickable);
-        boolean includeIcon = getType().equals(QC_TYPE_ACTION_TOGGLE) && mIcon != null;
+        boolean includeIcon = (getType().equals(QC_TYPE_ACTION_TOGGLE)
+                || getType().equals(QC_TYPE_ACTION_BUTTON)) && mIcon != null;
         dest.writeBoolean(includeIcon);
         if (includeIcon) {
             mIcon.writeToParcel(dest, flags);
@@ -99,6 +118,11 @@ public class QCActionItem extends QCItem {
         dest.writeBoolean(hasDisabledClickAction);
         if (hasDisabledClickAction) {
             mDisabledClickAction.writeToParcel(dest, flags);
+        }
+        boolean hasText = mText != null;
+        dest.writeBoolean(hasText);
+        if (hasText) {
+            dest.writeString(mText);
         }
     }
 
@@ -134,6 +158,11 @@ public class QCActionItem extends QCItem {
         return mContentDescription;
     }
 
+    @Nullable
+    public String getText() {
+        return mText;
+    }
+
     public static Creator<QCActionItem> CREATOR = new Creator<QCActionItem>() {
         @Override
         public QCActionItem createFromParcel(Parcel source) {
@@ -160,6 +189,7 @@ public class QCActionItem extends QCItem {
         private PendingIntent mAction;
         private PendingIntent mDisabledClickAction;
         private String mContentDescription;
+        private String mText;
 
         public Builder(@NonNull @QCItemType String type) {
             if (!isValidType(type)) {
@@ -210,7 +240,8 @@ public class QCActionItem extends QCItem {
         }
 
         /**
-         * Sets the icon for {@link QC_TYPE_ACTION_TOGGLE} actions
+         * Sets the icon for {@link QC_TYPE_ACTION_TOGGLE} and
+         * {@link QC_TYPE_ACTION_BUTTON} actions.
          */
         public Builder setIcon(@Nullable Icon icon) {
             mIcon = icon;
@@ -231,6 +262,14 @@ public class QCActionItem extends QCItem {
         public Builder setContentDescription(@NonNull Context context,
                 @StringRes int contentDescriptionResId) {
             mContentDescription = context.getString(contentDescriptionResId);
+            return this;
+        }
+
+        /**
+         * Sets the text for the {@link QC_TYPE_ACTION_BUTTON} actions
+         */
+        public Builder setText(@Nullable String text) {
+            mText = text;
             return this;
         }
 
@@ -256,11 +295,12 @@ public class QCActionItem extends QCItem {
         public QCActionItem build() {
             return new QCActionItem(mType, mIsChecked, mIsEnabled, mIsAvailable, mIsClickable,
                     mIsClickableWhileDisabled, mIcon, mContentDescription, mAction,
-                    mDisabledClickAction);
+                    mDisabledClickAction, mText);
         }
 
         private boolean isValidType(String type) {
-            return type.equals(QC_TYPE_ACTION_SWITCH) || type.equals(QC_TYPE_ACTION_TOGGLE);
+            return type.equals(QC_TYPE_ACTION_SWITCH) || type.equals(QC_TYPE_ACTION_TOGGLE)
+                    || type.equals(QC_TYPE_ACTION_BUTTON);
         }
     }
 }

@@ -42,6 +42,7 @@ public abstract class QCItem implements Parcelable {
     public static final String QC_TYPE_SLIDER = "QC_TYPE_SLIDER";
     public static final String QC_TYPE_ACTION_SWITCH = "QC_TYPE_ACTION_SWITCH";
     public static final String QC_TYPE_ACTION_TOGGLE = "QC_TYPE_ACTION_TOGGLE";
+    public static final String QC_TYPE_ACTION_BUTTON = "QC_TYPE_ACTION_BUTTON";
 
     public static final String QC_ACTION_TOGGLE_STATE = "QC_ACTION_TOGGLE_STATE";
     public static final String QC_ACTION_SLIDER_VALUE = "QC_ACTION_SLIDER_VALUE";
@@ -53,6 +54,7 @@ public abstract class QCItem implements Parcelable {
             QC_TYPE_SLIDER,
             QC_TYPE_ACTION_SWITCH,
             QC_TYPE_ACTION_TOGGLE,
+            QC_TYPE_ACTION_BUTTON,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface QCItemType {
