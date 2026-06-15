@@ -125,4 +125,63 @@ public class VariantTest {
 
         assertThat(variant1.matches(variant3)).isFalse();
     }
+
+    @Test
+    public void testBuilder_reconcilesOverhangingSafeBounds_preservesDimensions() {
+        Variant variant =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setBounds(new Rect(14, 1920, 1066, 2743))
+                        .setSafeBounds(new Rect(14, 1987, 1066, 2744)) // 757px tall, 1px overhang
+                        .build();
+
+        // Shift up by 1px to fit perfectly inside bounds while preserving 757px height
+        assertThat(variant.getSafeBounds()).isEqualTo(new Rect(14, 1986, 1066, 2743));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void testBuilder_throwsException_whenSafeBoundsLargerThanContainer() {
+        new Variant.Builder(VARIANT_ID, "variantName")
+                .setBounds(new Rect(0, 0, 100, 100))
+                .setSafeBounds(new Rect(0, 0, 100, 101)) // Fundamentally larger than container
+                .build();
+    }
+
+    @Test
+    public void testBuilder_alignsTaskToolbar_whenOverlapsSafeBounds() {
+        Variant variant =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setSafeBounds(new Rect(0, 50, 100, 100))
+                        .setTaskToolbarBounds(new Rect(0, 40, 100, 51)) // Overlaps by 1px
+                        .build();
+
+        // The toolbar's bottom should be automatically aligned flush against safeBounds.top (50)
+        assertThat(variant.getTaskToolbarBounds()).isEqualTo(new Rect(0, 40, 100, 50));
+    }
+
+    @Test
+    public void testBuilder_alignsTaskToolbar_whenOverlapsSafeBoundsFromBelow() {
+        Variant variant =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setSafeBounds(new Rect(0, 0, 100, 50))
+                        .setTaskToolbarBounds(new Rect(0, 49, 100, 60)) // Overlaps by 1px
+                        .build();
+
+        assertThat(variant.getTaskToolbarBounds()).isEqualTo(new Rect(0, 50, 100, 60));
+    }
+
+    @Test
+    public void testBuilder_allowsAdjacentSafeBoundsAndTaskToolbar() {
+        Variant variant =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .setTaskToolbarBounds(new Rect(0, 0, 100, 40))
+                        .setSafeBounds(new Rect(0, 40, 100, 100)) // Adjacent, not overlapping
+                        .build();
+
+        assertThat(variant.getTaskToolbarBounds()).isEqualTo(new Rect(0, 0, 100, 40));
+        assertThat(variant.getSafeBounds()).isEqualTo(new Rect(0, 40, 100, 100));
+    }
 }
+
