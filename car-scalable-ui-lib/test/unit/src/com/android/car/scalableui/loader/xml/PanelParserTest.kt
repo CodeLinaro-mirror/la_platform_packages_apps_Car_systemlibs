@@ -26,7 +26,9 @@ import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.PanelParser
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.loader.xml.parser.ValueParser
+import com.android.car.scalableui.model.PanelState
 import com.android.car.scalableui.model.PanelType
+import com.android.car.scalableui.model.TaskBehavior
 import com.google.common.truth.Truth.assertThat
 import java.io.StringReader
 import org.junit.Rule
@@ -53,22 +55,7 @@ class PanelParserTest {
             </TaskPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml)
 
         assertThat(panelState).isNotNull()
         assertThat(panelState.pendingControllerId).isEqualTo("my_controller_id")
@@ -81,22 +68,7 @@ class PanelParserTest {
             </TaskPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml)
 
         assertThat(panelState).isNotNull()
         // @string/default_config maps to "DEFAULT" in test/unit/res/values/strings.xml
@@ -110,57 +82,75 @@ class PanelParserTest {
             </TaskPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml)
 
         assertThat(panelState).isNotNull()
+        // @id/my_controller_id maps to "my_controller_id" in test/unit/res/values/ids.xml
         assertThat(panelState.pendingControllerId).isEqualTo("my_controller_id")
     }
 
     @Test
-    fun parseTaskPanel_withTaskBehavior_parsesBehaviors() {
+    fun parseTaskPanel_withTaskProperties_parsesTaskProperties() {
         val xml = """
             <TaskPanel id="panel_id">
                 <TaskBehavior taskProperties="testProp" newTaskLaunchPolicy="testPolicy" />
             </TaskPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-        com.android.car.scalableui.loader.xml.CoreParserModule().registerParsers(registry)
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml, registerCore = true)
 
         assertThat(panelState).isNotNull()
         assertThat(panelState.taskBehavior).isNotNull()
         assertThat(panelState.taskBehavior?.taskProperties).isEqualTo("testProp")
         assertThat(panelState.taskBehavior?.newTaskLaunchPolicy).isEqualTo("testPolicy")
+    }
+
+    @Test
+    fun parseTaskPanel_withTaskBehavior_defaultClearBackStackPolicyIsOnHome() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <TaskBehavior taskProperties="testProp" newTaskLaunchPolicy="testPolicy" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        assertThat(panelState).isNotNull()
+        assertThat(panelState.taskBehavior).isNotNull()
+        assertThat(panelState.taskBehavior?.clearBackStackPolicy)
+                .isEqualTo(TaskBehavior.CLEAR_BACK_STACK_POLICY_ON_HOME)
+    }
+
+    @Test
+    fun parseTaskPanel_withTaskBehavior_parsesClearBackStackPolicyNever() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <TaskBehavior taskProperties="testProp" newTaskLaunchPolicy="testPolicy" clearBackStackPolicy="NEVER" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        assertThat(panelState).isNotNull()
+        assertThat(panelState.taskBehavior).isNotNull()
+        assertThat(panelState.taskBehavior?.clearBackStackPolicy)
+                .isEqualTo(TaskBehavior.CLEAR_BACK_STACK_POLICY_NEVER)
+    }
+
+    @Test
+    fun parseTaskPanel_withTaskBehavior_parsesClearBackStackPolicyOnHome() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <TaskBehavior taskProperties="testProp" newTaskLaunchPolicy="testPolicy" clearBackStackPolicy="ON_HOME" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        assertThat(panelState).isNotNull()
+        assertThat(panelState.taskBehavior).isNotNull()
+        assertThat(panelState.taskBehavior?.clearBackStackPolicy)
+                .isEqualTo(TaskBehavior.CLEAR_BACK_STACK_POLICY_ON_HOME)
     }
 
     @Test
@@ -174,23 +164,7 @@ class PanelParserTest {
             </TaskPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-        com.android.car.scalableui.loader.xml.CoreParserModule().registerParsers(registry)
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml, registerCore = true)
 
         assertThat(panelState).isNotNull()
         val variant = panelState.getVariant("var")
@@ -205,22 +179,7 @@ class PanelParserTest {
             </DecorPanel>
         """.trimIndent()
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml)
 
         assertThat(panelState).isNotNull()
         assertThat(panelState.id).isEqualTo("decor_panel_id")
@@ -262,7 +221,7 @@ class PanelParserTest {
         `when`(mockXmlParser.name).thenReturn("InvalidTag")
 
         val registry = XmlParserRegistry()
-        com.android.car.scalableui.loader.xml.CoreParserModule().registerParsers(registry)
+        CoreParserModule().registerParsers(registry)
 
         val parserContext = ParserEnv(context, mockValueParser, registry)
         val panelParser = PanelParser()
@@ -285,22 +244,7 @@ class PanelParserTest {
         """.trimIndent()
         val mainDisplayId = 2
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml, displayId = mainDisplayId)
 
         assertThat(panelState.displayId).isEqualTo(mainDisplayId)
         assertThat(panelState.isMainDisplayConfig).isFalse()
@@ -315,22 +259,7 @@ class PanelParserTest {
         """.trimIndent()
         val mainDisplayId = 2
 
-        val factory = XmlPullParserFactory.newInstance()
-        val parser = factory.newPullParser()
-        parser.setInput(StringReader(xml))
-
-        // Advance to START_TAG
-        var eventType = parser.eventType
-        while (eventType != XmlPullParser.START_TAG) {
-            eventType = parser.next()
-        }
-
-        val valueParser = ResourceValueParser()
-        val registry = XmlParserRegistry()
-
-        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
-        val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
+        val panelState = parsePanelState(xml, displayId = mainDisplayId)
 
         assertThat(panelState.displayId).isEqualTo(mainDisplayId)
         assertThat(panelState.isMainDisplayConfig).isTrue()
@@ -345,11 +274,21 @@ class PanelParserTest {
         """.trimIndent()
         val mainDisplayId = 0
 
+        val panelState = parsePanelState(xml, displayId = mainDisplayId)
+
+        assertThat(panelState.displayId).isEqualTo(10)
+        assertThat(panelState.isMainDisplayConfig).isFalse()
+    }
+
+    private fun parsePanelState(
+        xml: String,
+        registerCore: Boolean = false,
+        displayId: Int? = null
+    ): PanelState {
         val factory = XmlPullParserFactory.newInstance()
         val parser = factory.newPullParser()
         parser.setInput(StringReader(xml))
 
-        // Advance to START_TAG
         var eventType = parser.eventType
         while (eventType != XmlPullParser.START_TAG) {
             eventType = parser.next()
@@ -357,12 +296,16 @@ class PanelParserTest {
 
         val valueParser = ResourceValueParser()
         val registry = XmlParserRegistry()
+        if (registerCore) {
+            CoreParserModule().registerParsers(registry)
+        }
 
-        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val parserContext = if (displayId != null) {
+            ParserEnv(context, valueParser, registry, displayId)
+        } else {
+            ParserEnv(context, valueParser, registry)
+        }
         val panelParser = PanelParser()
-        val panelState = panelParser.parseTag(parserContext, parser)
-
-        assertThat(panelState.displayId).isEqualTo(10)
-        assertThat(panelState.isMainDisplayConfig).isFalse()
+        return panelParser.parseTag(parserContext, parser)
     }
 }

@@ -15,13 +15,44 @@
  */
 package com.android.car.scalableui.model
 
+import kotlin.jvm.JvmOverloads
+
 /**
  * Defines the behavior of tasks within a panel.
  *
  * @property newTaskLaunchPolicy The policy to use when launching a new task.
+ * @property clearBackStackPolicy The policy specifying when the back stack should be cleared.
+ *   Supported values are [CLEAR_BACK_STACK_POLICY_NEVER] and [CLEAR_BACK_STACK_POLICY_ON_HOME].
+ *   Defaults to [CLEAR_BACK_STACK_POLICY_DEFAULT] ([CLEAR_BACK_STACK_POLICY_ON_HOME]).
  */
-data class TaskBehavior(val taskProperties: String, val newTaskLaunchPolicy: String) {
+data class TaskBehavior @JvmOverloads constructor(
+    val taskProperties: String,
+    val newTaskLaunchPolicy: String,
+    val clearBackStackPolicy: String = CLEAR_BACK_STACK_POLICY_DEFAULT
+) {
+    /**
+     * Helper indicating whether the back stack is cleared on home events.
+     * Returns true when [clearBackStackPolicy] is [CLEAR_BACK_STACK_POLICY_ON_HOME].
+     */
+    val clearBackStackOnHome: Boolean
+        get() = clearBackStackPolicy == CLEAR_BACK_STACK_POLICY_ON_HOME
+
     companion object {
+        /**
+         * Policy indicating back stack should never be cleared.
+         */
+        const val CLEAR_BACK_STACK_POLICY_NEVER = "NEVER"
+
+        /**
+         * Policy indicating back stack should be cleared when returning to the home screen.
+         */
+        const val CLEAR_BACK_STACK_POLICY_ON_HOME = "ON_HOME"
+
+        /**
+         * Default policy for clearing back stack.
+         */
+        const val CLEAR_BACK_STACK_POLICY_DEFAULT = CLEAR_BACK_STACK_POLICY_ON_HOME
+
         /**
          * The default task property, where tasks will behave normally on this panel.
          */
