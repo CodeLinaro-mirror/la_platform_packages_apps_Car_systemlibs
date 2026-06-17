@@ -161,6 +161,7 @@ class PanelParserTest {
         val xml = """
             <TaskPanel id="panel_id">
                 <Variant id="var">
+                    <Bounds left="0" top="0" right="100" bottom="100" />
                     <SafeBounds left="10" top="20" right="30" bottom="40" />
                 </Variant>
             </TaskPanel>
