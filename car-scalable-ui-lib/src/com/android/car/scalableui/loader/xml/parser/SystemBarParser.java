@@ -30,6 +30,7 @@ import android.util.DisplayMetrics;
 
 import androidx.annotation.NonNull;
 
+import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.ParserEnv;
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper;
 import com.android.car.scalableui.model.Bounds;
@@ -143,15 +144,28 @@ public class SystemBarParser implements TagParser<PanelState> {
         }
         String idName = getIdName(androidContext, id);
 
+        int displayId;
+        boolean isMainDisplayConfig = false;
         String displayIdStr = parser.getAttributeValue(null, DISPLAY_ID);
-        int displayId =
-                env.getValueParser().parseInteger(androidContext, displayIdStr, DEFAULT_DISPLAY);
+
+        if (Flags.scalableUiMainDisplayConfig()) {
+            ParserUtils.DisplayConfig config =
+                    ParserUtils.parseMainDisplayConfig(env, displayIdStr);
+            displayId = config.displayId;
+            isMainDisplayConfig = config.isMainDisplayConfig;
+        } else {
+            displayId = env.getValueParser()
+                    .parseInteger(androidContext, displayIdStr, DEFAULT_DISPLAY);
+        }
 
         // Update context with the parsed displayId.
         env = env.withDisplayId(displayId);
 
         PanelState.Builder builder = new PanelState.Builder(idName, PanelType.SYSTEM_BAR);
         builder.setDisplayId(displayId);
+        if (Flags.scalableUiMainDisplayConfig()) {
+            builder.setMainDisplayConfig(isMainDisplayConfig);
+        }
 
         Bundle bundle = new Bundle();
         SystemBarParsingState state = new SystemBarParsingState(builder, bundle);

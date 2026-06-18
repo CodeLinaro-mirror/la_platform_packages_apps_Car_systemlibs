@@ -16,6 +16,7 @@
 package com.android.car.scalableui.model
 
 import androidx.annotation.NonNull
+import com.android.car.scalableui.Flags
 
 /**
  * A specialized version of [PanelState] for Heads-Up Notifications (Huns).
@@ -30,6 +31,7 @@ class HunState(id: String, type: @PanelType Int) : PanelState(id, type) {
     class Builder(@NonNull private val id: String, private val type: @PanelType Int) {
         private var defaultVariant: String? = null
         private var displayId: Int? = null
+        private var isMainDisplayConfig: Boolean = false
         private val variants = mutableListOf<Variant>()
         private val transitions = mutableListOf<Transition>()
 
@@ -41,6 +43,14 @@ class HunState(id: String, type: @PanelType Int) : PanelState(id, type) {
         /** Sets display id */
         fun setDisplayId(displayId: Int): Builder = apply {
             this.displayId = displayId
+        }
+
+        /** Sets whether this panel state is associated with the main display configuration. */
+        fun setMainDisplayConfig(isMainDisplayConfig: Boolean): Builder = apply {
+            if (!Flags.scalableUiMainDisplayConfig()) {
+                return@apply
+            }
+            this.isMainDisplayConfig = isMainDisplayConfig
         }
 
         /** Adds a variant */
@@ -75,6 +85,9 @@ class HunState(id: String, type: @PanelType Int) : PanelState(id, type) {
             val hunState = HunState(id, type)
             hunState.setDefaultVariant(defaultVariant)
             displayId?.let { hunState.displayId = it }
+            if (Flags.scalableUiMainDisplayConfig()) {
+                hunState.setMainDisplayConfig(isMainDisplayConfig)
+            }
             hunState.setVariants(variants)
             hunState.setTransitions(transitions)
             return hunState

@@ -18,11 +18,14 @@ package com.android.car.scalableui.model;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import android.animation.Animator;
+import android.annotation.FlaggedApi;
 import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.android.car.scalableui.Flags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +48,7 @@ public class PanelState implements Cloneable {
 
     private String mDefaultVariant;
     private int mDisplayId;
+    private boolean mIsMainDisplayConfig = false;
 
     private final String mId;
     @Nullable
@@ -85,6 +89,7 @@ public class PanelState implements Cloneable {
         mType = other.mType;
         mRole = other.mRole;
         mDisplayId = other.mDisplayId;
+        mIsMainDisplayConfig = other.mIsMainDisplayConfig;
         mDefaultVariant = other.mDefaultVariant;
         mVariants.addAll(other.mVariants);
         mTransitions.addAll(other.mTransitions);
@@ -284,12 +289,27 @@ public class PanelState implements Cloneable {
         return mDisplayId;
     }
 
+    /**
+     * Returns whether this panel state is associated with the main display configuration.
+     *
+     * @return {@code true} if this is the main display configuration, {@code false} otherwise.
+     */
+    @FlaggedApi(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    public boolean isMainDisplayConfig() {
+        return mIsMainDisplayConfig;
+    }
+
     void setDefaultVariant(@Nullable String defaultVariant) {
         mDefaultVariant = defaultVariant;
     }
 
     void setDisplayId(int displayId) {
         mDisplayId = displayId;
+    }
+
+    @FlaggedApi(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    public void setMainDisplayConfig(boolean isMainDisplayConfig) {
+        mIsMainDisplayConfig = isMainDisplayConfig;
     }
 
     void setVariants(@NonNull List<Variant> variants) {
@@ -337,6 +357,8 @@ public class PanelState implements Cloneable {
                 + '\''
                 + ", mDisplayId="
                 + mDisplayId
+                + ", mIsMainDisplayConfig="
+                + mIsMainDisplayConfig
                 + ", mVariants="
                 + mVariants.stream()
                 .map(Variant::toString)
@@ -360,6 +382,8 @@ public class PanelState implements Cloneable {
                 + "'"
                 + "\n\tmDisplayId="
                 + mDisplayId
+                + "\n\tmIsMainDisplayConfig="
+                + mIsMainDisplayConfig
                 + "\n\tmRunningAnimator="
                 + mRunningAnimator
                 + "\n\tmCurrentVariant="
@@ -494,6 +518,7 @@ public class PanelState implements Cloneable {
         private Role mRole;
         private String mDefaultVariant;
         private Integer mDisplayId;
+        private Boolean mIsMainDisplayConfig;
         private List<Variant> mVariants = new ArrayList<>();
         private List<Transition> mTransitions = new ArrayList<>();
         private PanelControllerMetadata mPanelControllerMetadata;
@@ -523,6 +548,13 @@ public class PanelState implements Cloneable {
         /** Sets display id */
         public Builder setDisplayId(int displayId) {
             mDisplayId = displayId;
+            return this;
+        }
+
+        /** Sets whether this panel state is associated with the main display configuration. */
+        @FlaggedApi(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+        public Builder setMainDisplayConfig(boolean isMainDisplayConfig) {
+            mIsMainDisplayConfig = isMainDisplayConfig;
             return this;
         }
 
@@ -570,6 +602,9 @@ public class PanelState implements Cloneable {
             panelState.setDefaultVariant(mDefaultVariant);
             if (mDisplayId != null) {
                 panelState.setDisplayId(mDisplayId);
+            }
+            if (Flags.scalableUiMainDisplayConfig() && mIsMainDisplayConfig != null) {
+                panelState.setMainDisplayConfig(mIsMainDisplayConfig);
             }
             panelState.setVariants(mVariants);
             panelState.setTransitions(mTransitions);

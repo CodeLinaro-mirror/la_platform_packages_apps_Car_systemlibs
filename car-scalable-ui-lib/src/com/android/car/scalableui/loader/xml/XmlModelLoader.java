@@ -15,6 +15,8 @@
  */
 package com.android.car.scalableui.loader.xml;
 
+import static android.view.Display.DEFAULT_DISPLAY;
+
 import android.content.Context;
 import android.content.res.XmlResourceParser;
 import android.util.Log;
@@ -23,6 +25,7 @@ import android.util.Xml;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser;
 import com.android.car.scalableui.loader.xml.parser.TagParser;
 import com.android.car.scalableui.loader.xml.parser.ValueParser;
@@ -69,8 +72,22 @@ public class XmlModelLoader {
     /** Creates a {@link PanelState} using the given xml resource */
     @Nullable
     public PanelState createPanelState(int resourceId) {
+        return createPanelState(resourceId, DEFAULT_DISPLAY);
+    }
+
+    /**
+     * Creates a {@link PanelState} using the given xml resource and main display ID.
+     *
+     * @param resourceId    The ID of the xml resource to parse.
+     * @param mainDisplayId The ID of the main display to be used during parsing.
+     * @return A {@link PanelState} if parsing is successful, {@code null} otherwise.
+     */
+    @Nullable
+    public PanelState createPanelState(int resourceId, int mainDisplayId) {
+        int displayId = Flags.scalableUiMainDisplayConfig() ? mainDisplayId : DEFAULT_DISPLAY;
         try (XmlResourceParser parser = mContext.getResources().getXml(resourceId)) {
-            Object result = parseXml(parser, mParserEnv);
+            ParserEnv envWithDisplay = mParserEnv.withDisplayId(displayId);
+            Object result = parseXml(parser, envWithDisplay);
             if (result instanceof PanelState) {
                 return (PanelState) result;
             } else {
