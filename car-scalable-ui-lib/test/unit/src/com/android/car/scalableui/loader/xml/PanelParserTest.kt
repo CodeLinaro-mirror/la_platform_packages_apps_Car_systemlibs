@@ -18,14 +18,18 @@ package com.android.car.scalableui.loader.xml
 
 import android.content.Context
 import android.content.res.XmlResourceParser
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.PanelParser
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.loader.xml.parser.ValueParser
 import com.android.car.scalableui.model.PanelType
 import com.google.common.truth.Truth.assertThat
 import java.io.StringReader
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -36,6 +40,9 @@ import org.xmlpull.v1.XmlPullParserFactory
 
 @RunWith(AndroidJUnit4::class)
 class PanelParserTest {
+
+    @get:Rule
+    val mSetFlagsRule = SetFlagsRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -267,5 +274,95 @@ class PanelParserTest {
         }
 
         verify(mockXmlParser).close()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseTag_displayId_defaultToMain() {
+        val xml = """
+            <TaskPanel id="test_id">
+            </TaskPanel>
+        """.trimIndent()
+        val mainDisplayId = 2
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val panelParser = PanelParser()
+        val panelState = panelParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(mainDisplayId)
+        assertThat(panelState.isMainDisplayConfig).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseTag_displayId_explicitMain() {
+        val xml = """
+            <TaskPanel id="test_id" displayId="MAIN">
+            </TaskPanel>
+        """.trimIndent()
+        val mainDisplayId = 2
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val panelParser = PanelParser()
+        val panelState = panelParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(mainDisplayId)
+        assertThat(panelState.isMainDisplayConfig).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseTag_displayId_numericValue() {
+        val xml = """
+            <TaskPanel id="test_id" displayId="10">
+            </TaskPanel>
+        """.trimIndent()
+        val mainDisplayId = 0
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val panelParser = PanelParser()
+        val panelState = panelParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(10)
+        assertThat(panelState.isMainDisplayConfig).isFalse()
     }
 }

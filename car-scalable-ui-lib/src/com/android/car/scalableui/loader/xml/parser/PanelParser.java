@@ -25,6 +25,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
+import com.android.car.scalableui.Flags;
 import com.android.car.scalableui.loader.xml.ParserEnv;
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper;
 import com.android.car.scalableui.model.Layer;
@@ -156,16 +157,28 @@ public class PanelParser implements TagParser<PanelState> {
         String idName = getIdName(androidContext, id);
 
         // Display ID is required for Context update
+        int displayId;
+        boolean isMainDisplayConfig = false;
         String displayIdStr = parser.getAttributeValue(null, DISPLAY_ID);
-        int displayId =
-                env.getValueParser()
-                        .parseInteger(androidContext, displayIdStr, Display.DEFAULT_DISPLAY);
+
+        if (Flags.scalableUiMainDisplayConfig()) {
+            ParserUtils.DisplayConfig config =
+                    ParserUtils.parseMainDisplayConfig(env, displayIdStr);
+            displayId = config.displayId;
+            isMainDisplayConfig = config.isMainDisplayConfig;
+        } else {
+            displayId = env.getValueParser()
+                    .parseInteger(androidContext, displayIdStr, Display.DEFAULT_DISPLAY);
+        }
 
         // Update context with the parsed displayId.
         env = env.withDisplayId(displayId);
 
         PanelState.Builder builder = new PanelState.Builder(idName, panelType);
         builder.setDisplayId(displayId);
+        if (Flags.scalableUiMainDisplayConfig()) {
+            builder.setMainDisplayConfig(isMainDisplayConfig);
+        }
 
         PanelParsingState state = new PanelParsingState(builder);
         ATTRIBUTES.parse(env, parser, state);

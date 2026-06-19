@@ -18,6 +18,8 @@ package com.android.car.scalableui.loader.xml.parser
 
 import android.util.Log
 import android.util.Xml
+import android.view.Display
+import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.ParserEnv
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper
 import com.android.car.scalableui.loader.xml.parser.BackgroundParser.BACKGROUND_TAG
@@ -52,16 +54,31 @@ class HunPanelParser : TagParser<PanelState> {
         .add(DEFAULT_VARIANT_ATTRIBUTE) { context, value, builder ->
             builder.setDefaultVariant(getIdName(context.context, value))
         }
-        .addInteger(DISPLAY_ID) { builder, value ->
-            builder.setDisplayId(value)
-        }
         .build()
 
     override fun parseTag(env: ParserEnv, parser: XmlPullParser): PanelState {
         parser.require(XmlPullParser.START_TAG, null, HUN_PANEL_TAG)
 
+        var isMainDisplayConfig = false
+        val displayIdStr = parser.getAttributeValue(null, DISPLAY_ID)
+        val displayId = if (Flags.scalableUiMainDisplayConfig()) {
+            val config = ParserUtils.parseMainDisplayConfig(env, displayIdStr)
+            isMainDisplayConfig = config.isMainDisplayConfig
+            config.displayId
+        } else {
+            env.valueParser.parseInteger(env.context, displayIdStr, Display.DEFAULT_DISPLAY)
+        }
+
+        // Update context with the parsed displayId.
+        val newEnv = env.withDisplayId(displayId)
+
         val builder = HunState.Builder(HUN_PANEL_ID, PanelType.HUN)
-        attributes.parse(env, parser, builder)
+        builder.setDisplayId(displayId)
+        if (Flags.scalableUiMainDisplayConfig()) {
+            builder.setMainDisplayConfig(isMainDisplayConfig)
+        }
+
+        attributes.parse(newEnv, parser, builder)
 
         val hunState = builder.build()
 
@@ -71,19 +88,19 @@ class HunPanelParser : TagParser<PanelState> {
                 // A <Variant> tag within a <HunPanel> is parsed as a GravityVariant.
                 VARIANT_TAG -> hunState.addVariant(
                     parseGravityVariant(
-                        env,
+                        newEnv,
                         hunState,
                         parser,
-                        env.displayId
+                        newEnv.displayId
                     )
                 )
                 else -> {
-                    val childParser = env.registry.getChildParser(
+                    val childParser = newEnv.registry.getChildParser(
                         PanelState::class.java,
                         parser.name
                     )
                     if (childParser != null) {
-                        childParser.parse(env, parser, hunState)
+                        childParser.parse(newEnv, parser, hunState)
                     } else {
                         XmlPullParserHelper.throwIfUnknownTag(parser)
                     }

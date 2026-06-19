@@ -17,8 +17,11 @@
 package com.android.car.scalableui.loader.xml
 
 import android.content.Context
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.car.scalableui.Flags
 import com.android.car.scalableui.loader.xml.parser.ResourceValueParser
 import com.android.car.scalableui.loader.xml.parser.SystemBarParser
 import com.android.car.scalableui.loader.xml.parser.TransitionParser
@@ -28,6 +31,7 @@ import com.android.car.scalableui.model.Variant
 import com.android.car.scalableui.unit.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.xmlpull.v1.XmlPullParser
@@ -36,6 +40,9 @@ import org.xmlpull.v1.XmlPullParserFactory
 
 @RunWith(AndroidJUnit4::class)
 class SystemBarParserTest {
+
+    @get:Rule
+    val mSetFlagsRule = SetFlagsRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     @Test
@@ -257,5 +264,95 @@ class SystemBarParserTest {
         assertThat(configurations).isNotNull()
         val dragCloseAttr = SystemBarParser.DRAG_CLOSE_NOTIFICATION_ATTRIBUTE
         assertThat(configurations?.getBoolean(dragCloseAttr)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseSystemBar_withoutDisplayId_defaultsToMain() {
+        val xml = """
+            <SystemBar id="test_id">
+            </SystemBar>
+        """.trimIndent()
+        val mainDisplayId = 2
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(java.io.StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val systemBarParser = SystemBarParser()
+        val panelState = systemBarParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(mainDisplayId)
+        assertThat(panelState.isMainDisplayConfig).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseSystemBar_withExplicitMainDisplayId_setsMainDisplayConfig() {
+        val xml = """
+            <SystemBar id="test_id" displayId="MAIN">
+            </SystemBar>
+        """.trimIndent()
+        val mainDisplayId = 2
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(java.io.StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val systemBarParser = SystemBarParser()
+        val panelState = systemBarParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(mainDisplayId)
+        assertThat(panelState.isMainDisplayConfig).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
+    fun parseSystemBar_withNumericDisplayId_setsDisplayId() {
+        val xml = """
+            <SystemBar id="test_id" displayId="10">
+            </SystemBar>
+        """.trimIndent()
+        val mainDisplayId = 0
+
+        val factory = XmlPullParserFactory.newInstance()
+        val parser = factory.newPullParser()
+        parser.setInput(java.io.StringReader(xml))
+
+        // Advance to START_TAG
+        var eventType = parser.eventType
+        while (eventType != XmlPullParser.START_TAG) {
+            eventType = parser.next()
+        }
+
+        val valueParser = ResourceValueParser()
+        val registry = XmlParserRegistry()
+
+        val parserContext = ParserEnv(context, valueParser, registry, mainDisplayId)
+        val systemBarParser = SystemBarParser()
+        val panelState = systemBarParser.parseTag(parserContext, parser)
+
+        assertThat(panelState.displayId).isEqualTo(10)
+        assertThat(panelState.isMainDisplayConfig).isFalse()
     }
 }
