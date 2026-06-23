@@ -17,7 +17,6 @@
 package com.android.car.scalableui.loader.xml
 
 import android.content.Context
-import android.content.res.XmlResourceParser
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.car.scalableui.loader.xml.parser.TagParser
@@ -45,7 +44,7 @@ class XmlModelLoaderTest {
 
     private lateinit var context: Context
     private lateinit var loader: XmlModelLoader
-    private lateinit var mockParser: XmlResourceParser
+    private lateinit var mockParser: XmlPullParser
     private lateinit var mockRegistry: XmlParserRegistry
     private lateinit var mockParserContext: ParserEnv
 
@@ -59,12 +58,12 @@ class XmlModelLoaderTest {
         loader = XmlModelLoader(context)
         val parseXmlMethod = XmlModelLoader::class.java.getDeclaredMethod(
             "parseXml",
-            XmlResourceParser::class.java,
+            XmlPullParser::class.java,
             ParserEnv::class.java
         )
         parseXmlMethod.isAccessible = true
 
-        mockParser = mock(XmlResourceParser::class.java)
+        mockParser = mock(XmlPullParser::class.java)
 
         // Initial state
         `when`(mockParser.eventType).thenReturn(XmlPullParser.START_DOCUMENT)
