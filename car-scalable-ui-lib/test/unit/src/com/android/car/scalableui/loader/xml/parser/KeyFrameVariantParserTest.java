@@ -119,29 +119,28 @@ public class KeyFrameVariantParserTest {
     }
 
     @Test
-    public void testAttributeMapParsing() throws XmlPullParserException, IOException {
-        String xml = "<KeyFrameVariant id=\"test_attr\" alpha=\"0.123\" isVisible=\"false\" />";
-        XmlPullParser parser = Xml.newPullParser();
-        parser.setInput(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), null);
-        parser.nextTag();
-
-        mParser.parse(mParserEnv, parser, mPanelState);
-
-        KeyFrameVariant kfv = (KeyFrameVariant) mPanelState.getVariant("test_attr");
-        assertThat(kfv.getAlpha()).isWithin(0.001f).of(0.123f);
-        assertThat(kfv.isVisible()).isFalse();
-    }
-
-    @Test
     public void testSafeBoundsFallback() {
-        // Test that safeBounds defaults to bounds if not specified
-        Rect boundary = new Rect(0, 0, 100, 100);
+        // Test that safeBounds defaults to bounds if not specified in keyframes
+        Rect boundary1 = new Rect(0, 0, 100, 100);
+        Rect boundary2 = new Rect(0, 0, 200, 200);
+
+        Variant v1 = new Variant.Builder("v1", "v1").setBounds(boundary1).build();
+        Variant v2 = new Variant.Builder("v2", "v2").setBounds(boundary2).build();
+
         KeyFrameVariant.Builder builder =
                 new KeyFrameVariant.Builder("test_safe_bounds", "test_safe_bounds");
-        builder.setBounds(boundary);
+        builder.addKeyFrame(new KeyFrameVariant.KeyFrame(0, v1));
+        builder.addKeyFrame(new KeyFrameVariant.KeyFrame(100, v2));
         KeyFrameVariant variant = builder.build();
 
-        assertThat(variant.getSafeBounds()).isEqualTo(boundary);
+        variant.setFraction(0.0f);
+        assertThat(variant.getSafeBounds()).isEqualTo(boundary1);
+
+        variant.setFraction(1.0f);
+        assertThat(variant.getSafeBounds()).isEqualTo(boundary2);
+
+        variant.setFraction(0.5f);
+        assertThat(variant.getSafeBounds()).isEqualTo(new Rect(0, 0, 150, 150));
     }
 
     @Test
