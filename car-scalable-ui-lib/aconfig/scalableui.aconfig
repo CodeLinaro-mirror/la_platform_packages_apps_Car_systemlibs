@@ -9,25 +9,12 @@ flag {
 }
 
 
-flag {
-    name: "enable_decor"
-    namespace: "car_sys_exp"
-    description: "This flag controls enabling optional decor on task panel."
-    bug: "415493921"
-}
 
 flag {
     name: "enable_animation_end_event"
     namespace: "car_sys_exp"
     description: "This flag controls dispatching events when panel animation ends."
     bug: "420700472"
-}
-
-flag {
-    name: "scalable_ui_handle_configuration_change"
-    namespace: "car_sys_exp"
-    description: "This flag controls enabling scalable ui to handle configuration changes."
-    bug: "438535832"
 }
 
 flag {
