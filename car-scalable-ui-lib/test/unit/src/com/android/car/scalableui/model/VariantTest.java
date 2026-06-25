@@ -99,6 +99,7 @@ public class VariantTest {
                         .setBounds(new Rect(0, 0, 100, 100))
                         .setSafeBounds(new Rect(10, 10, 90, 90))
                         .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
+                        .setScale(new Scale(1.0f, 1.0f))
                         .build();
 
         Variant variant2 =
@@ -109,11 +110,27 @@ public class VariantTest {
                         .setBounds(new Rect(0, 0, 100, 100))
                         .setSafeBounds(new Rect(10, 10, 90, 90))
                         .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
+                        .setScale(new Scale(1.0f, 1.0f))
                         .build();
 
+        // Identical variants should match
         assertThat(variant1.matches(variant2)).isTrue();
 
-        Variant variant3 =
+        Variant variantWithDiffBounds =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setAlpha(0.5f)
+                        .setVisibility(true)
+                        .setLayer(1)
+                        .setBounds(new Rect(10, 10, 110, 110)) // Different bounds
+                        .setSafeBounds(new Rect(20, 20, 100, 100)) // Different safe bounds
+                        .setTaskToolbarBounds(new Rect(10, 10, 110, 30)) // Different toolbar bounds
+                        .setScale(new Scale(1.5f, 1.5f)) // Different scale
+                        .build();
+
+        // Variants with different bounds/scale should still match (ignored in comparison)
+        assertThat(variant1.matches(variantWithDiffBounds)).isTrue();
+
+        Variant variantWithDiffAlpha =
                 new Variant.Builder(VARIANT_ID, "variantName")
                         .setAlpha(0.8f) // Different alpha
                         .setVisibility(true)
@@ -123,7 +140,19 @@ public class VariantTest {
                         .setTaskToolbarBounds(new Rect(0, 0, 100, 20))
                         .build();
 
-        assertThat(variant1.matches(variant3)).isFalse();
+        // Different alpha should cause mismatch
+        assertThat(variant1.matches(variantWithDiffAlpha)).isFalse();
+
+        Variant variantWithDiffVisibility =
+                new Variant.Builder(VARIANT_ID, "variantName")
+                        .setAlpha(0.5f)
+                        .setVisibility(false) // Different visibility
+                        .setLayer(1)
+                        .setBounds(new Rect(0, 0, 100, 100))
+                        .build();
+
+        // Different visibility should cause mismatch
+        assertThat(variant1.matches(variantWithDiffVisibility)).isFalse();
     }
 
     @Test
