@@ -455,28 +455,25 @@ public class Variant {
     }
 
     /**
-     * Checks if this variant has the same critical properties as the provided variant.
+     * Checks if this variant has the same critical structural properties as the provided variant.
      *
-     * <p>The properties compared in this method are selected based on whether a window transaction
-     * is needed to update the delta value. If a window transaction is required (e.g., for bounds,
-     * visibility, or layer), the value is considered critical.
+     * <p>The properties compared in this method are limited to structural properties
+     * like visibility, layer, and alpha.
      *
-     * <p>Note that properties like corner radius and insets are excluded from this check because
-     * they do not require a window transaction to update.
+     * <p>Geometry properties (bounds, safe bounds, toolbar bounds, scale) are excluded from this
+     * check because they can be updated in-place via window transitions during config changes.
+     * Properties like corner radius and insets are also excluded because they can be updated
+     * without window transactions.
      *
      * @param variant The variant to compare against.
-     * @return {@code true} if the critical properties match; {@code false} otherwise.
+     * @return {@code true} if the critical structural properties match; {@code false} otherwise.
      */
     public boolean matches(Variant variant) {
         return Float.compare(mAlpha, variant.mAlpha) == 0
                 && mIsVisible == variant.mIsVisible
                 && mLayer == variant.mLayer
                 && Objects.equals(mId, variant.mId)
-                && Objects.equals(mIdName, variant.mIdName)
-                && Objects.equals(mBounds, variant.mBounds)
-                && Objects.equals(mSafeBounds, variant.mSafeBounds)
-                && Objects.equals(mTaskToolbarBounds, variant.mTaskToolbarBounds)
-                && Objects.equals(mScale, variant.mScale);
+                && Objects.equals(mIdName, variant.mIdName);
     }
 
     /**
@@ -487,9 +484,9 @@ public class Variant {
      * list has a corresponding variant in the old list (matched by ID name) that satisfies {@link
      * #matches(Variant)}.
      *
-     * <p>The comparison focuses on properties that require a window transaction to update (e.g.,
-     * bounds, visibility, layer), while ignoring properties that can be updated without one (e.g.,
-     * corner radius, insets). The comparison is order-independent.
+     * <p>The comparison focuses on structural properties (visibility, layer, alpha), while ignoring
+     * geometry changes (bounds, scale) and visual refinements (corner radius, insets) which can be
+     * updated in-place. The comparison is order-independent.
      *
      * @param oldVariants The list of original variants.
      * @param newVariants The list of new variants to compare against.
