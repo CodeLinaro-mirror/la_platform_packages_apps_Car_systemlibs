@@ -299,6 +299,13 @@ public interface Panel {
     /** Refresh the panel theme. */
     void refreshTheme();
 
+    /** Returns true if the panel is ready for content placement or interaction. */
+    // TODO(b/449706119): Other panel implementations (e.g. DecorPanel) should override and
+    // implement this function separately based on their specific readiness state.
+    default boolean isReady() {
+        return true;
+    }
+
     /** Destroys the panel. */
     void destroy();
 

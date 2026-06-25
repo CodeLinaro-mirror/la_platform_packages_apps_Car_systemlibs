@@ -88,6 +88,14 @@ public interface TaskPanelController {
     boolean handles(ComponentName componentName);
 
     /**
+     * Returns true if this controller manages a panel that is used for device/user provisioning
+     * (e.g. Setup Wizard).
+     */
+    default boolean isProvisionStateController() {
+        return false;
+    }
+
+    /**
      * Factory for creating an implementation of the TaskPanelController.
      *
      * @param <T> the type of the TaskPanelController implementation
