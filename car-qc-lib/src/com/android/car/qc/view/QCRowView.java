@@ -18,6 +18,7 @@ package com.android.car.qc.view;
 
 import static com.android.car.qc.QCItem.QC_ACTION_SLIDER_VALUE;
 import static com.android.car.qc.QCItem.QC_ACTION_TOGGLE_STATE;
+import static com.android.car.qc.QCItem.QC_TYPE_ACTION_BUTTON;
 import static com.android.car.qc.QCItem.QC_TYPE_ACTION_SWITCH;
 import static com.android.car.qc.view.QCView.QCActionListener;
 
@@ -37,6 +38,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -337,6 +339,8 @@ public class QCRowView extends FrameLayout {
             @NonNull QCActionItem action) {
         if (action.getType().equals(QC_TYPE_ACTION_SWITCH)) {
             initSwitchView(action, root, actionView);
+        } else if (action.getType().equals(QC_TYPE_ACTION_BUTTON)) {
+            initButtonView(action, root, actionView);
         } else {
             initToggleView(action, root, actionView);
         }
@@ -411,6 +415,53 @@ public class QCRowView extends FrameLayout {
                     intent.putExtra(QC_ACTION_TOGGLE_STATE, isChecked);
                     fireAction(action, intent);
                 });
+    }
+
+    private void initButtonView(QCActionItem action, ViewGroup root, View actionView) {
+        Button button = actionView == null ? null : actionView.findViewById(R.id.qc_button);
+        if (button == null) {
+            actionView = createActionView(root, actionView, R.layout.qc_action_button);
+            button = actionView.requireViewById(R.id.qc_button);
+        }
+        CarUiUtils.makeAllViewsEnabled(button, action.isEnabled());
+
+        boolean shouldEnableView = (action.isEnabled() || action.isClickableWhileDisabled())
+                && action.isAvailable() && action.isClickable();
+        button.setEnabled(shouldEnableView);
+        if (!TextUtils.isEmpty(action.getText())) {
+            button.setText(mBidiFormatter.unicodeWrap(action.getText(),
+                    TextDirectionHeuristics.LOCALE));
+        } else {
+            button.setText(null);
+        }
+        if (action.getIcon() != null) {
+            Drawable icon = action.getIcon().loadDrawable(getContext());
+            if (icon != null) {
+                Drawable mutatedIcon = icon.mutate();
+                mutatedIcon.setBounds(0, 0, mutatedIcon.getIntrinsicWidth(),
+                        mutatedIcon.getIntrinsicHeight());
+                mutatedIcon.setTintList(button.getTextColors());
+                button.setCompoundDrawablesRelative(
+                        /* start= */ mutatedIcon,
+                        /* top= */ null,
+                        /* end= */ null,
+                        /* bottom= */ null);
+            } else {
+                button.setCompoundDrawablesRelative(
+                        /* start= */ null,
+                        /* top= */ null,
+                        /* end= */ null,
+                        /* bottom= */ null);
+            }
+        } else {
+            button.setCompoundDrawablesRelative(
+                    /* start= */ null,
+                    /* top= */ null,
+                    /* end= */ null,
+                    /* bottom= */ null);
+        }
+        button.setContentDescription(action.getContentDescription());
+        button.setOnClickListener(v -> fireAction(action, new Intent()));
     }
 
     private void setToggleButtonDrawableState(DrawableStateToggleButton view,

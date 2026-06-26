@@ -40,4 +40,8 @@
 
 
     <dimen name="qc_seekbar_padding_top">16dp</dimen>
+
+    <dimen name="qc_action_button_padding_horizontal">24dp</dimen>
+    <dimen name="qc_action_button_padding_vertical">10dp</dimen>
+    <dimen name="qc_action_button_icon_padding">8dp</dimen>
 </resources>
