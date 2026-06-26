@@ -453,7 +453,7 @@ public class StateManager {
             logIfDebuggable(() -> "updatePanel, found variant by id " + finalTargetVariant);
             if (targetVariant == null) {
                 String variantIdName = currentVariant.getIdName();
-                targetVariant = panelState.getVariantByName(variantIdName);
+                targetVariant = panelState.getVariant(variantIdName);
                 Variant finalTargetVariant1 = targetVariant;
                 logIfDebuggable(() -> "updatePanel, found variant by name " + finalTargetVariant1);
             }
