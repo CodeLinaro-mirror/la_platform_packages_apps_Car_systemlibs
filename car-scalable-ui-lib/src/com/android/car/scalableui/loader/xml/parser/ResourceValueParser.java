@@ -67,7 +67,19 @@ public class ResourceValueParser extends BaseValueParser {
 
     @Override
     public int parseColor(@NonNull Context context, @NonNull String value) {
-        if (value.startsWith("@")) {
+        if (value.startsWith("?")) {
+            String attrName = value.startsWith("?attr/") ? value.substring(6) : value.substring(1);
+            int attrId = context.getResources().getIdentifier(
+                    attrName, "attr", context.getPackageName());
+            if (attrId != 0) {
+                TypedValue outValue = new TypedValue();
+                if (context.getTheme().resolveAttribute(attrId, outValue, true)) {
+                    return outValue.resourceId != 0
+                            ? context.getColor(outValue.resourceId)
+                            : outValue.data;
+                }
+            }
+        } else if (value.startsWith("@")) {
             int resId = getResourceId(context, value, "color");
             if (resId != 0) {
                 return context.getResources().getColor(resId, context.getTheme());
