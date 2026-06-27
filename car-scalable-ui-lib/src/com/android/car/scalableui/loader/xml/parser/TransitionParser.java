@@ -98,12 +98,12 @@ public class TransitionParser implements XmlChildParser<PanelState> {
                                                     .parseAnimator(env.getContext(), value)))
                     .addInteger(
                             DURATION_ATTRIBUTE,
-                            (state, value) -> state.mBuilder.setDefaultDuration(value))
+                            (state, value) -> state.mBuilder.setDuration(value))
                     .addInteger(DELAY_ATTRIBUTE, (state, value) -> state.mBuilder.setDelay(value))
                     .add(
                             INTERPOLATOR_ATTRIBUTE,
                             (env, value, state) ->
-                                    state.mBuilder.setDefaultInterpolator(
+                                    state.mBuilder.setInterpolator(
                                             env.getValueParser()
                                                     .parseInterpolator(env.getContext(), value)))
                     .build();
@@ -144,8 +144,8 @@ public class TransitionParser implements XmlChildParser<PanelState> {
 
         TransitionParsingState state = new TransitionParsingState();
         // Set defaults
-        state.mBuilder.setDefaultDuration(defaults.mDuration);
-        state.mBuilder.setDefaultInterpolator(defaults.mInterpolator);
+        state.mBuilder.setDuration(defaults.mDuration);
+        state.mBuilder.setInterpolator(defaults.mInterpolator);
 
         TRANSITION_ATTRIBUTES.parse(env, parser, state);
 

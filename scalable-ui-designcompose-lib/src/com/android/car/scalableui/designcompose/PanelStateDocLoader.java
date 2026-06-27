@@ -256,8 +256,8 @@ public final class PanelStateDocLoader {
         builder.addApplicableDisplay(Display.DEFAULT_DISPLAY);
         return new Transition.Builder(fromVariant, toVariant)
                 .setAnimator(animator)
-                .setDefaultDuration(duration)
-                .setDefaultInterpolator(interpolator)
+                .setDuration(duration)
+                .setInterpolator(interpolator)
                 .addEvent(builder.build())
                 .build();
     }

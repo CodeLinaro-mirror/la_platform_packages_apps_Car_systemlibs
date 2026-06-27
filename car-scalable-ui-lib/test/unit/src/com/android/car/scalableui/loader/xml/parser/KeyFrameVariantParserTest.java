@@ -100,9 +100,11 @@ public class KeyFrameVariantParserTest {
     public void testDeferredParentResolution() throws XmlPullParserException, IOException {
         String xml =
                 "<KeyFrameVariant id=\"kfv_deferred\" parent=\"futureVariant\">"
+                        + "<KeyFrame frame=\"0\" variant=\"v1\" />"
                         + "</KeyFrameVariant>";
 
-        // Parent "futureVariant" does NOT exist yet.
+        Variant v1 = new Variant.Builder("v1", "v1").build();
+        mPanelState.addVariant(v1);
 
         XmlPullParser parser = Xml.newPullParser();
         parser.setInput(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), null);
@@ -175,7 +177,11 @@ public class KeyFrameVariantParserTest {
         String xml =
                 "<KeyFrameVariant id=\"kfv_visibility\" visibility=\"true\">"
                         + "<Visibility visible=\"false\" />"
+                        + "<KeyFrame frame=\"0\" variant=\"v1\" />"
                         + "</KeyFrameVariant>";
+
+        Variant v1 = new Variant.Builder("v1", "v1").setVisibility(false).build();
+        mPanelState.addVariant(v1);
 
         mParserEnv.getRegistry().registerChildParser(
                 Variant.Builder.class, "Visibility", new VisibilityParser());
@@ -188,6 +194,7 @@ public class KeyFrameVariantParserTest {
 
         KeyFrameVariant kfv = (KeyFrameVariant) mPanelState.getVariant("kfv_visibility");
         assertThat(kfv).isNotNull();
+        kfv.setFraction(0f);
         assertThat(kfv.isVisible()).isFalse();
     }
 }

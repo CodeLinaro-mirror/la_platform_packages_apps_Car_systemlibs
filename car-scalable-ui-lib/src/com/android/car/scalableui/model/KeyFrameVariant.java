@@ -303,7 +303,7 @@ public class KeyFrameVariant extends Variant {
      */
     @NonNull
     private Rect getBounds(float fraction) {
-        if (mKeyFrames.isEmpty()) return new Rect();
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         Function<KeyFrame, Rect> rectFunction =
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getBounds();
         Rect rect = getFrameRect(rectFunction, fraction);
@@ -318,7 +318,7 @@ public class KeyFrameVariant extends Variant {
      */
     @NonNull
     private Rect getSafeBounds(float fraction) {
-        if (mKeyFrames.isEmpty()) return new Rect();
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         Function<KeyFrame, Rect> rectFunction =
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getSafeBounds();
         Rect rect = getFrameRect(rectFunction, fraction);
@@ -329,11 +329,11 @@ public class KeyFrameVariant extends Variant {
      * Returns the interpolated insets for the given fraction.
      *
      * @param fraction The fraction value (between 0 and 1).
-     * @return The in[terpolated insets.
+     * @return The interpolated insets.
      */
     @NonNull
     private Insets getInsets(float fraction) {
-        if (mKeyFrames.isEmpty()) return Insets.NONE;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         Function<KeyFrame, Rect> rectFunction =
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getInsets().toRect();
         Rect rect = getFrameRect(rectFunction, fraction);
@@ -348,7 +348,7 @@ public class KeyFrameVariant extends Variant {
      */
     @NonNull
     private Scale getScale(float fraction) {
-        if (mKeyFrames.isEmpty()) return Scale.DEFAULT_SCALE;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
         KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
         float fractionInBetween =
@@ -373,7 +373,7 @@ public class KeyFrameVariant extends Variant {
      */
     @NonNull
     private Corner getCornerRadius(float fraction) {
-        if (mKeyFrames.isEmpty()) return Corner.DEFAULT_CORNER;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         KeyFrame keyFrame1 = Objects.requireNonNull(before(fraction));
         KeyFrame keyFrame2 = Objects.requireNonNull(after(fraction));
         float fractionInBetween =
@@ -403,7 +403,7 @@ public class KeyFrameVariant extends Variant {
      * @return The layer of the variant.
      */
     public int getLayer(float fraction) {
-        if (mKeyFrames.isEmpty()) return Layer.DEFAULT_LAYER;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         KeyFrame keyFrame = Objects.requireNonNull(after(fraction));
         return keyFrame.mVariant.getLayer();
     }
@@ -441,7 +441,7 @@ public class KeyFrameVariant extends Variant {
      * @return The interpolated visibility.
      */
     private boolean getVisibility(float fraction) {
-        if (mKeyFrames.isEmpty()) return false;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         KeyFrame keyFrame1 = before(fraction);
         boolean isVisible1 = Objects.requireNonNull(keyFrame1).mVariant.isVisible();
         KeyFrame keyFrame2 = after(fraction);
@@ -456,7 +456,7 @@ public class KeyFrameVariant extends Variant {
      * @return The interpolated alpha.
      */
     private float getAlpha(float fraction) {
-        if (mKeyFrames.isEmpty()) return Alpha.DEFAULT_ALPHA;
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         KeyFrame keyFrame1 = before(fraction);
         float alpha1 = (Objects.requireNonNull(keyFrame1).mVariant.getAlpha());
         KeyFrame keyFrame2 = after(fraction);
@@ -498,7 +498,14 @@ public class KeyFrameVariant extends Variant {
         @Override
         @NonNull
         public KeyFrameVariant build() {
-            KeyFrameVariant variant = new KeyFrameVariant(mId, mIdName);
+            if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
+            KeyFrameVariant variant;
+            if (mParent != null) {
+                variant = new KeyFrameVariant(mId, mParent, mIdName);
+            } else {
+                variant = new KeyFrameVariant(mId, mIdName);
+            }
+            populate(variant);
 
             mKeyFrames.sort(Comparator.comparingInt(o -> o.mFramePosition));
             for (KeyFrame keyFrame : mKeyFrames) {
