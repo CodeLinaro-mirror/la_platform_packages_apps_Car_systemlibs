@@ -135,7 +135,7 @@ class HunPanelParser : TagParser<PanelState> {
         val parentVariantIdStr = attrs.getAttributeValue(null, PARENT_ATTRIBUTE)
 
         val variantBuilder = GravityVariant.Builder(id, idName)
-            .setParentId(parentVariantIdStr)
+            .setParentId(parentVariantIdStr?.let { getIdName(env.context, it) })
 
         // Set the panel ID so child parsers can access it
         variantBuilder.setPanelId(HUN_PANEL_ID)
