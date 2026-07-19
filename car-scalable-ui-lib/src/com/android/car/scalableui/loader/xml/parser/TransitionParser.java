@@ -18,6 +18,7 @@ package com.android.car.scalableui.loader.xml.parser;
 
 import static com.android.car.scalableui.loader.xml.parser.EventParser.EVENT_TAG;
 import static com.android.car.scalableui.loader.xml.parser.ParserUtils.getIdName;
+import static com.android.car.scalableui.loader.xml.parser.ParserUtils.getNormalizedCondition;
 
 import android.view.animation.Interpolator;
 
@@ -26,6 +27,8 @@ import androidx.annotation.NonNull;
 import com.android.car.scalableui.loader.xml.ParserEnv;
 import com.android.car.scalableui.loader.xml.XmlPullParserHelper;
 import com.android.car.scalableui.model.Event;
+import com.android.car.scalableui.model.PanelPropertyEvent;
+import com.android.car.scalableui.model.PanelPropertyExpression;
 import com.android.car.scalableui.model.PanelState;
 import com.android.car.scalableui.model.Transition;
 
@@ -45,6 +48,8 @@ public class TransitionParser implements XmlChildParser<PanelState> {
     private static final String TO_VARIANT_ATTRIBUTE = "toVariant";
     private static final String ON_EVENT_ATTRIBUTE = "onEvent";
     private static final String ON_EVENT_TOKENS_ATTRIBUTE = "onEventTokens";
+    private static final String ON_CONDITION_ATTRIBUTE = "onCondition";
+    private static final String IS_ENABLED_ATTRIBUTE = "isEnabled";
     private static final String ANIMATOR_ATTRIBUTE = "animator";
     private static final String DURATION_ATTRIBUTE = "duration";
     private static final String DELAY_ATTRIBUTE = "delay";
@@ -72,6 +77,8 @@ public class TransitionParser implements XmlChildParser<PanelState> {
         final Transition.Builder mBuilder = new Transition.Builder();
         String mOnEvent;
         String mOnEventTokens;
+        String mOnCondition;
+        String mIsEnabled;
         String mToVariantId;
         String mFromVariantId;
     }
@@ -90,6 +97,12 @@ public class TransitionParser implements XmlChildParser<PanelState> {
                     .addString(
                             ON_EVENT_TOKENS_ATTRIBUTE,
                             (state, value) -> state.mOnEventTokens = value)
+                    .addString(
+                            ON_CONDITION_ATTRIBUTE,
+                            (state, value) -> state.mOnCondition = value)
+                    .addString(
+                            IS_ENABLED_ATTRIBUTE,
+                            (state, value) -> state.mIsEnabled = value)
                     .add(
                             ANIMATOR_ATTRIBUTE,
                             (env, value, state) ->
@@ -156,6 +169,34 @@ public class TransitionParser implements XmlChildParser<PanelState> {
                 builder.addTokensFromString(state.mOnEventTokens);
             }
             state.mBuilder.addEvent(builder.build());
+        }
+
+        if (state.mIsEnabled != null) {
+            String normalizedIsEnabled =
+                    getNormalizedCondition(env.getContext(), state.mIsEnabled).trim();
+            if (!normalizedIsEnabled.isEmpty()) {
+                state.mBuilder.setEnableCondition(
+                        PanelPropertyExpression.parse(normalizedIsEnabled, panelState.getId()));
+            }
+        }
+
+        if (state.mOnCondition != null) {
+            String normalizedOnCondition =
+                    getNormalizedCondition(env.getContext(), state.mOnCondition).trim();
+            if (!normalizedOnCondition.isEmpty()) {
+                Event event =
+                        new PanelPropertyEvent.Builder(
+                                PanelPropertyEvent.PROPERTY_CHANGED_EVENT_ID)
+                                .setProperty(normalizedOnCondition, panelState.getId())
+                                .addApplicableDisplay(displayId)
+                                .build();
+                state.mBuilder.addEvent(event);
+                if (state.mIsEnabled == null) {
+                    state.mBuilder.setEnableCondition(
+                            PanelPropertyExpression.parse(
+                                    normalizedOnCondition, panelState.getId()));
+                }
+            }
         }
 
         while (parser.next() != XmlPullParser.END_TAG) {

@@ -45,6 +45,7 @@ public class Transition {
     @Nullable private final Variant mFromVariant;
     @NonNull private final Variant mToVariant;
     @NonNull private final List<Event> mEvents;
+    @NonNull private final PanelPropertyExpression mEnableCondition;
     @Nullable private final Animator mAnimator;
     @NonNull private final Interpolator mInterpolator;
     private final long mDuration;
@@ -64,12 +65,14 @@ public class Transition {
             @Nullable Variant fromVariant,
             @NonNull Variant toVariant,
             @NonNull List<Event> events,
+            @NonNull PanelPropertyExpression enableCondition,
             @Nullable Animator animator,
             long defaultDuration,
             long delay,
             @Nullable Interpolator defaultInterpolator) {
         mFromVariant = fromVariant;
         mToVariant = toVariant;
+        mEnableCondition = enableCondition;
         mAnimator = animator;
         mEvents = events;
         mDelay = delay;
@@ -157,13 +160,27 @@ public class Transition {
      *
      * @return The event that is checked against the transition.
      */
-    public boolean isTriggeredBy(Event event) {
+    public boolean isTriggeredBy(Event event, @NonNull PanelPropertyProvider propertyProvider) {
+        if (!mEnableCondition.evaluate(propertyProvider)) {
+            return false;
+        }
+
         for (Event e : mEvents) {
             if (event.isMatch(e)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Returns the enable condition expression gating this transition.
+     *
+     * @return The {@link PanelPropertyExpression} instance.
+     */
+    @NonNull
+    public PanelPropertyExpression getEnableCondition() {
+        return mEnableCondition;
     }
 
     /**
@@ -211,6 +228,8 @@ public class Transition {
                 + mDuration
                 + ", mDelay="
                 + mDelay
+                + ", mEnableCondition="
+                + mEnableCondition
                 + '}';
     }
 
@@ -219,6 +238,7 @@ public class Transition {
         @Nullable private Variant mFromVariant; // Now nullable
         @NonNull private Variant mToVariant;
         @NonNull private List<Event> mEvents;
+        @NonNull private PanelPropertyExpression mEnableCondition = PanelPropertyExpression.EMPTY;
         @Nullable private Animator mAnimator;
         @Nullable private Interpolator mInterpolator;
         @Nullable private Long mDuration; // Use boxed type Long
@@ -259,6 +279,12 @@ public class Transition {
             return this;
         }
 
+        /** Sets enable condition expression */
+        public Builder setEnableCondition(@NonNull PanelPropertyExpression enableCondition) {
+            mEnableCondition = enableCondition;
+            return this;
+        }
+
         /** Sets animator */
         public Builder setAnimator(@Nullable Animator animator) {
             mAnimator = animator;
@@ -293,6 +319,7 @@ public class Transition {
                     mFromVariant,
                     mToVariant,
                     mEvents,
+                    mEnableCondition,
                     mAnimator,
                     mDuration != null ? mDuration : DEFAULT_DURATION,
                     mDelay,

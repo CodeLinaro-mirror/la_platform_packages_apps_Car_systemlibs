@@ -51,6 +51,7 @@ public class TransitionTest {
                         fromVariant,
                         toVariant,
                         Collections.singletonList(TEST_EVENT),
+                        PanelPropertyExpression.EMPTY,
                         null,
                         500,
                         0,
@@ -58,7 +59,7 @@ public class TransitionTest {
 
         assertThat(transition.getFromVariant()).isEqualTo(fromVariant);
         assertThat(transition.getToVariant()).isEqualTo(toVariant);
-        assertThat(transition.isTriggeredBy(TEST_EVENT)).isTrue();
+        assertThat(transition.isTriggeredBy(TEST_EVENT, (pId, propId) -> false)).isTrue();
     }
 
     @Test
@@ -72,6 +73,7 @@ public class TransitionTest {
                         fromVariant,
                         toVariant,
                         Collections.singletonList(TEST_EVENT),
+                        PanelPropertyExpression.EMPTY,
                         null,
                         500,
                         0,
@@ -91,6 +93,7 @@ public class TransitionTest {
                         variant,
                         variant,
                         Collections.singletonList(TEST_EVENT),
+                        PanelPropertyExpression.EMPTY,
                         null,
                         500,
                         0,

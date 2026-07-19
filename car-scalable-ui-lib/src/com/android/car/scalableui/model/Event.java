@@ -76,6 +76,10 @@ public class Event {
         mApplicableDisplays.addAll(applicableDisplays); // Defensive copy
     }
 
+    protected Event(@NonNull Event other) {
+        this(other.mId, other.mTokens, other.mApplicableDisplays);
+    }
+
     /** Adds a token to this event to be matched against. */
     public final Event addToken(String tokenId, String tokenValue) {
         mTokens.put(tokenId, tokenValue);
@@ -200,6 +204,12 @@ public class Event {
 
         public Builder(@NonNull String id) {
             mId = id;
+        }
+
+        public Builder(@NonNull Event event) {
+            mId = event.mId;
+            mTokens.putAll(event.mTokens);
+            mApplicableDisplays.addAll(event.mApplicableDisplays);
         }
 
         /** Adds token */

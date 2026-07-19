@@ -301,26 +301,43 @@ public class PanelState implements Cloneable {
     /** Returns transition for the given event and from variant values */
     @Nullable
     public Transition getTransition(@Nullable Event event, @Nullable Variant fromVariant) {
+        return getTransition(event, fromVariant, (pId, propId) -> {
+            if (pId.equals(getId())) {
+                return isPropertyActive(propId);
+            }
+            return false;
+        });
+    }
+
+    /** Returns transition for the given event, from variant, and property provider */
+    @Nullable
+    public Transition getTransition(
+            @Nullable Event event,
+            @Nullable Variant fromVariant,
+            @NonNull PanelPropertyProvider propertyProvider) {
         if (event == null) {
             return null;
         }
         // If both onEvent and fromVariant matches
         String currentVariantId = (fromVariant != null) ? fromVariant.getId() : null;
-        Transition result = getTransitionInternal(event, currentVariantId);
+        Transition result = getTransitionInternal(event, currentVariantId, propertyProvider);
 
         if (result != null) {
             return result;
         }
         // If only onEvent matches
-        return getTransitionInternal(event);
+        return getTransitionInternal(event, propertyProvider);
     }
 
     @Nullable
-    private Transition getTransitionInternal(@NonNull Event event, @Nullable String fromVariant) {
+    private Transition getTransitionInternal(
+            @NonNull Event event,
+            @Nullable String fromVariant,
+            @NonNull PanelPropertyProvider propertyProvider) {
         for (Transition transition : mTransitions) {
-            if (transition.isTriggeredBy(event)
-                    && transition.getFromVariant() != null
-                    && transition.getFromVariant().getId().equals(fromVariant)) {
+            if (transition.getFromVariant() != null
+                    && transition.getFromVariant().getId().equals(fromVariant)
+                    && transition.isTriggeredBy(event, propertyProvider)) {
                 return transition;
             }
         }
@@ -328,9 +345,12 @@ public class PanelState implements Cloneable {
     }
 
     @Nullable
-    private Transition getTransitionInternal(@NonNull Event event) {
+    private Transition getTransitionInternal(
+            @NonNull Event event,
+            @NonNull PanelPropertyProvider propertyProvider) {
         for (Transition transition : mTransitions) {
-            if (transition.isTriggeredBy(event) && transition.getFromVariant() == null) {
+            if (transition.getFromVariant() == null
+                    && transition.isTriggeredBy(event, propertyProvider)) {
                 return transition;
             }
         }
