@@ -66,10 +66,9 @@ public final class PanelControllerMetadata {
     }
 
     /**
-     * Retrieves a list configuration value associated with the specified key, or an empty list if
-     * no mapping.
+     * Retrieves a list configuration value associated with the specified key or null if no mapping.
      */
-    @NonNull
+    @Nullable
     public List<String> getListConfiguration(@NonNull String key) {
         Object value = mConfigurations.get(key);
         if (value instanceof List) {
@@ -79,7 +78,7 @@ public final class PanelControllerMetadata {
             list.add((String) value);
             return list;
         }
-        return List.of();
+        return null;
     }
 
     /** Returns the bundle containing all configurations. */
