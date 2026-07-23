@@ -59,14 +59,15 @@ public interface TaskPanelController {
     UserHandle getDefaultTaskUser();
 
     /**
-     * Gets the set of persistent activities that should always be considered for display on the
-     * panel, regardless of the current context or other dynamic factors.
+     * Gets the set of persistent activities for a given user.
      *
-     * @return A {@link Set} of {@link ComponentName} representing the persistent activities. This
-     *     set may be empty if there are no persistent activities for this panel.
+     * @param user The {@link UserHandle} representing the user, or {@code null} for
+     *             default/current user.
+     * @return An unmodifiable {@link Set} of {@link ComponentName} representing the persistent
+     *     activities.
      */
     @NonNull
-    Set<ComponentName> getPersistentActivities();
+    Set<ComponentName> getPersistentActivities(@Nullable UserHandle user);
 
     /**
      * Registers a {@link TaskPanelHandler} to receive callbacks for events related to this task
@@ -78,14 +79,15 @@ public interface TaskPanelController {
     void registerTaskPanelHandler(TaskPanelHandler taskPanelHandler);
 
     /**
-     * Checks if this panel controller handles the given component. This method can be used to
-     * determine if a specific activity or service is relevant to and should be displayed or managed
-     * by this panel.
+     * Checks if this panel controller handles the given component for a user. This method can be
+     * used to determine if a specific activity or service is relevant to and should be displayed
+     * or managed by this panel.
      *
      * @param componentName The {@link ComponentName} to check.
+     * @param user The {@link UserHandle} representing the user.
      * @return {@code true} if this panel controller handles the component, {@code false} otherwise.
      */
-    boolean handles(ComponentName componentName);
+    boolean handles(ComponentName componentName, @Nullable UserHandle user);
 
     /**
      * Factory for creating an implementation of the TaskPanelController.
