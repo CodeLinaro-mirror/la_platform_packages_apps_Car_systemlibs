@@ -20,6 +20,7 @@ import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,9 +38,9 @@ public class PanelTransaction {
     /** A map of panel IDs to panel {@link Animator}s. */
     private final HashMap<String, Animator> mAnimatorMap;
 
-    private final HashSet<String> mLockededPanelIdSet;
+    private final HashSet<String> mLockedPanelIdSet;
 
-    /** A set of panel ids who's animations should be merged with the next transaction. */
+    /** A set of panel ids whose animations should be merged with the next transaction. */
     private final HashSet<String> mMergeAnimationPanelIds = new HashSet<>();
 
     private final List<Event> mTransactionEvents;
@@ -52,11 +53,11 @@ public class PanelTransaction {
     public PanelTransaction(
             Map<String, Transition> transactionMap,
             Map<String, Animator> animatorMap,
-            Set<String> lockededPanelIdSet,
+            Set<String> lockedPanelIdSet,
             List<Event> transactionEvents) {
         mTransactionMap = new HashMap<>(transactionMap);
         mAnimatorMap = new HashMap<>(animatorMap);
-        mLockededPanelIdSet = new HashSet<>(lockededPanelIdSet);
+        mLockedPanelIdSet = new HashSet<>(lockedPanelIdSet);
         mTransactionEvents = new ArrayList<>(transactionEvents);
         mBuildTime = SystemClock.elapsedRealtime();
     }
@@ -74,12 +75,12 @@ public class PanelTransaction {
     }
 
     /**
-     * Returns a set of panel ID which should not have visual change during this transaction.
-     * TODO(b/422236430): remove once wm side make layering stable.
+     * Returns a set of panel IDs which should not have visual change during this transaction.
+     * TODO(b/422236430): remove once wm side makes layering stable.
      */
     @NonNull
-    public Set<String> getLockededPanelIdSet() {
-        return mLockededPanelIdSet;
+    public Set<String> getLockedPanelIdSet() {
+        return mLockedPanelIdSet;
     }
 
     /** Add panel id to set of panels that are to be merged with the next PanelTransaction. */
@@ -145,6 +146,18 @@ public class PanelTransaction {
         return mTransactionMap.get(id);
     }
 
+    /**
+     * Retrieves the {@link Animator} associated with the given panel ID.
+     *
+     * @param id The ID of the panel.
+     * @return The {@link Animator} associated with the panel, or null if not found.
+     */
+    @Nullable
+    @VisibleForTesting
+    Animator getAnimator(@NonNull String id) {
+        return mAnimatorMap.get(id);
+    }
+
     /** Return if this Panel transaction contains any window change. */
     public boolean hasWindowChanges() {
         return mHasWindowChanges;
@@ -152,6 +165,100 @@ public class PanelTransaction {
 
     private void setHasWindowChanges(boolean hasWindowChanges) {
         mHasWindowChanges = hasWindowChanges;
+    }
+
+    /**
+     * Merges two PanelTransactions into a new one.
+     *
+     * <p>If both transactions have transitions or animators for the same panel,
+     * the second transaction's state/animator overrides the first one.
+     *
+     * <p>If both transactions have animation start/end callbacks, they are chained
+     * to execute sequentially (t1 followed by t2).
+     */
+    @NonNull
+    public static PanelTransaction merge(
+            @NonNull PanelTransaction t1, @NonNull PanelTransaction t2) {
+        PanelTransaction.Builder builder = new PanelTransaction.Builder();
+
+        // 1. Merge Transitions
+        for (Map.Entry<String, Transition> entry : t1.mTransactionMap.entrySet()) {
+            String panelId = entry.getKey();
+            if (!t2.hasStateForPanel(panelId)) {
+                builder.addPanelTransaction(panelId, entry.getValue());
+            }
+        }
+        for (Map.Entry<String, Transition> entry : t2.mTransactionMap.entrySet()) {
+            builder.addPanelTransaction(entry.getKey(), entry.getValue());
+        }
+
+        // 2. Merge Animators
+        for (Map.Entry<String, Animator> entry : t1.mAnimatorMap.entrySet()) {
+            String panelId = entry.getKey();
+            if (!t2.hasStateForPanel(panelId)) {
+                builder.addAnimator(panelId, entry.getValue());
+            }
+        }
+        for (Map.Entry<String, Animator> entry : t2.mAnimatorMap.entrySet()) {
+            builder.addAnimator(entry.getKey(), entry.getValue());
+        }
+
+        // 3. Merge Locks
+        for (String panelId : t1.mLockedPanelIdSet) {
+            if (!t2.hasStateForPanel(panelId)) {
+                builder.addLockedPanelId(panelId);
+            }
+        }
+        for (String panelId : t2.mLockedPanelIdSet) {
+            builder.addLockedPanelId(panelId);
+        }
+
+        List<Event> events = new ArrayList<>(t1.getTransactionEvents());
+        events.addAll(t2.getTransactionEvents());
+        builder.setTransactionEvents(events);
+
+        builder.setHasWindowChanges(t1.hasWindowChanges() || t2.hasWindowChanges());
+
+        Runnable start1 = t1.getAnimationStartCallbackRunnable();
+        Runnable start2 = t2.getAnimationStartCallbackRunnable();
+        if (start1 != null && start2 != null) {
+            builder.setAnimationStartCallbackRunnable(() -> {
+                start1.run();
+                start2.run();
+            });
+        } else if (start1 != null) {
+            builder.setAnimationStartCallbackRunnable(start1);
+        } else if (start2 != null) {
+            builder.setAnimationStartCallbackRunnable(start2);
+        }
+
+        Runnable end1 = t1.getAnimationEndCallbackRunnable();
+        Runnable end2 = t2.getAnimationEndCallbackRunnable();
+        if (end1 != null && end2 != null) {
+            builder.setAnimationEndCallbackRunnable(() -> {
+                end1.run();
+                end2.run();
+            });
+        } else if (end1 != null) {
+            builder.setAnimationEndCallbackRunnable(end1);
+        } else if (end2 != null) {
+            builder.setAnimationEndCallbackRunnable(end2);
+        }
+
+        PanelTransaction merged = builder.build();
+        for (String panelId : t1.mMergeAnimationPanelIds) {
+            if (!t2.hasStateForPanel(panelId)) {
+                merged.addPanelIdToAnimationMerge(panelId);
+            }
+        }
+        merged.mMergeAnimationPanelIds.addAll(t2.mMergeAnimationPanelIds);
+        return merged;
+    }
+
+    private boolean hasStateForPanel(@NonNull String panelId) {
+        return mTransactionMap.containsKey(panelId)
+                || mAnimatorMap.containsKey(panelId)
+                || mLockedPanelIdSet.contains(panelId);
     }
 
     /** Builder for {@link PanelTransaction}. */
