@@ -17,6 +17,8 @@ package com.android.car.scalableui.model;
 
 import androidx.annotation.NonNull;
 
+import java.util.Objects;
+
 /**
  * Represents a specific point (e.g., a position, value, or time) associated with an event
  * identifier.
@@ -77,6 +79,19 @@ public class BreakPoint {
             int finalPoint = mPoint + mOffset;
             return new BreakPoint(finalPoint, mEventId);
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        BreakPoint that = (BreakPoint) o;
+        return mPoint == that.mPoint && Objects.equals(mEventId, that.mEventId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mPoint, mEventId);
     }
 
     @Override

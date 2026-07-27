@@ -86,7 +86,19 @@ public class StateManager {
     /** Clear all panel states. */
     public static void clearStates() {
         synchronized (mPanelStatesWriteLock) {
+            cancelAllAnimations();
             getInstance().getPanelStates().clear();
+        }
+    }
+
+    /**
+     * Cancels any running animations on all current panel states.
+     */
+    private static void cancelAllAnimations() {
+        for (PanelState state : getInstance().getPanelStates().values()) {
+            if (state != null) {
+                state.cancelAnimation();
+            }
         }
     }
 
@@ -118,7 +130,10 @@ public class StateManager {
      */
     public static void addState(@NonNull PanelState panelState) {
         synchronized (mPanelStatesWriteLock) {
-            if (getInstance().getPanelStates().put(panelState.getId(), panelState) != null) {
+            PanelState oldPanelState =
+                    getInstance().getPanelStates().put(panelState.getId(), panelState);
+            if (oldPanelState != null) {
+                oldPanelState.cancelAnimation();
                 if (DEBUG) {
                     Log.w(TAG,
                             "Previous PanelState with id=" + panelState.getId() + " got replaced");
@@ -363,83 +378,61 @@ public class StateManager {
     /**
      * Reloads the {@link PanelState}.
      *
-     * <p>This method determines whether to update existing panels in-place or recreate them.
-     * If the new panel states are structurally identical to the current ones (same IDs and
-     * configurations), the panels are updated to preserve the current active variant.
-     * Otherwise, the panels are destroyed and recreated.
+     * <p>This method evaluates each new panel state against existing ones. Reusable panels
+     * (matching ID, type, and controller) are updated in-place, preserving the variant matching
+     * the old panel state (or resetting to default variant if unavailable). Panels no longer
+     * present in the new configuration are destroyed and removed. New or non-reusable panels
+     * are created or recreated.
      *
      * @param newPanelStates The new map of panel states to load.
      */
     public static void reloadPanelState(@NonNull Map<String, PanelState> newPanelStates) {
         synchronized (mPanelStatesWriteLock) {
-            if (matches(getInstance().getPanelStates(), newPanelStates)) {
-                logIfDebuggable(() -> "Update panels");
-                for (Map.Entry<String, PanelState> entry : newPanelStates.entrySet()) {
-                    PanelState oldPanelState = getInstance().getPanelStates().get(entry.getKey());
-                    Variant variant = oldPanelState.getCurrentVariant();
-                    PanelState newPanelState = entry.getValue();
-                    if (variant != null) {
-                        newPanelState.setVariant(variant.getId());
-                    }
-                    // Update panel states use new panel
-                    getInstance().getPanelStates().put(entry.getKey(), newPanelState);
-                    applyState(newPanelState);
-                }
-                // TODO(b/479583940): support update non-visual properties like controller
-                // Reset panel visual properties
-                handlePanelReset();
-            } else {
-                logIfDebuggable(() -> "Recreate panels");
-                // Remove old panel. WM try to set state for old panel after orientation change,
-                // cause states from scalableUI to not apply correctly.
-                PanelPool.getInstance().clearPanels();
-                // Remove panels that no longer exist.
-                getInstance().getPanelStates().entrySet().removeIf(
-                        entry -> !newPanelStates.containsKey(entry.getKey()));
-                // Add new panels.
-                newPanelStates.forEach((id, panelState) -> {
-                    logIfDebuggable(() -> "update or add " + id);
-                    if (getInstance().getPanelStates().containsKey(id)) {
-                        logIfDebuggable(() -> "update " + id);
-                        updatePanelState(panelState);
-                    }
-                    addState(panelState);
-                });
-            }
-        }
-    }
+            cancelAllAnimations();
+            Map<String, PanelState> currentStates = getInstance().getPanelStates();
 
-    /**
-     * Compares two maps of panel states to determine if they are different.
-     *
-     * <p>This method checks if the keysets (panel IDs) are identical and if the corresponding
-     * {@link PanelState} objects match. It is used to decide whether to recreate panels
-     * (if different) or update them in place (if matching).
-     *
-     * @param oldPanelStates The current map of panel states.
-     * @param newPanelStates The new map of panel states.
-     * @return {@code false} if the maps are different (i.e., a mismatch is found);
-     *         {@code true} if they are the same.
-     */
-    private static boolean matches(Map<String, PanelState> oldPanelStates,
-            Map<String, PanelState> newPanelStates) {
-        if (oldPanelStates.size() != newPanelStates.size()) {
-            return false;
-        }
-        for (Map.Entry<String, PanelState> entry : oldPanelStates.entrySet()) {
-            if (!newPanelStates.containsKey(entry.getKey())) {
-                return false;
-            } else {
-                PanelState oldPanelState = entry.getValue();
-                PanelState newPanelState = newPanelStates.get(entry.getKey());
-                if (!oldPanelState.matches(newPanelState)) {
-                    logIfDebuggable(() ->
-                            entry.getKey() + ", new panel state doesn't match old panel state.");
-                    return false;
+            // 1. Delete panels that no longer exist in newPanelStates
+            currentStates.keySet().removeIf(oldId -> {
+                if (!newPanelStates.containsKey(oldId)) {
+                    logIfDebuggable(() -> "Remove panel state and destroy panel " + oldId);
+                    PanelPool.getInstance().removePanel(oldId);
+                    return true;
                 }
-            }
+                return false;
+            });
+
+            // 2. Process newPanelStates: update reusable panels, or recreate/add new panels
+            newPanelStates.forEach((id, newPanelState) -> {
+                PanelState oldPanelState = currentStates.get(id);
+                // TODO(b/546217897): If the task panel can be reused, audit its top tasks
+                // to see if they should be routed to other panels (e.g. appgrid is in
+                // default panel in smallland but in appgrid panel in largeport). This should
+                // be done in handlePanelReset with task reparent.
+                if (oldPanelState != null && oldPanelState.matches(newPanelState)) {
+                    logIfDebuggable(() -> "Update reusable panel state for " + id);
+                    Variant oldVariant = oldPanelState.getCurrentVariant();
+                    if (oldVariant != null) {
+                        Variant targetVariant = newPanelState.getVariant(oldVariant.getIdName());
+                        if (targetVariant != null) {
+                            newPanelState.setVariant(targetVariant.getId());
+                        } else {
+                            newPanelState.resetVariant();
+                        }
+                    }
+                    currentStates.put(id, newPanelState);
+                    applyState(newPanelState);
+                } else {
+                    logIfDebuggable(() -> "Create new panel for " + id);
+                    if (oldPanelState != null) {
+                        PanelPool.getInstance().removePanel(id);
+                    }
+                    addState(newPanelState);
+                }
+            });
+
+            // Reset visual properties for panels
+            handlePanelReset();
         }
-        return true;
     }
 
     /**
@@ -457,32 +450,6 @@ public class StateManager {
         for (PanelState panelState : getInstance().getPanelStates().values()) {
             pw.println(panelState.toShortString());
         }
-    }
-
-    /**
-     * Finds the currently active variant from {@code panelStates}, applies the new state to it.
-     */
-    @GuardedBy("mPanelStatesWriteLock")
-    private static void updatePanelState(PanelState panelState) {
-        Variant currentVariant = getInstance().getPanelStates().get(
-                panelState.getId()).getCurrentVariant();
-        if (currentVariant != null) {
-            String variantId = currentVariant.getId();
-            Variant targetVariant = panelState.getVariant(variantId);
-            Variant finalTargetVariant = targetVariant;
-            logIfDebuggable(() -> "updatePanel, found variant by id " + finalTargetVariant);
-            if (targetVariant == null) {
-                String variantIdName = currentVariant.getIdName();
-                targetVariant = panelState.getVariant(variantIdName);
-                Variant finalTargetVariant1 = targetVariant;
-                logIfDebuggable(() -> "updatePanel, found variant by name " + finalTargetVariant1);
-            }
-            if (targetVariant != null) {
-                panelState.setVariant(targetVariant.getId());
-            }
-        }
-
-        applyState(panelState);
     }
 
     @VisibleForTesting

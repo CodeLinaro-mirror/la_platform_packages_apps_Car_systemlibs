@@ -14,7 +14,7 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<DecorPanel id="panel_id" defaultVariant="@id/variant1" role="@string/default_config">
+<DecorPanel id="panel_id" defaultVariant="@id/variant1">
     <Variant id="@+id/base">
         <Layer layer="2"/>
     </Variant>
