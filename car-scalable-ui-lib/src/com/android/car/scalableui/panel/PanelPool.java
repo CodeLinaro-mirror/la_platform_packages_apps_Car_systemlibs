@@ -24,6 +24,7 @@ import com.android.car.scalableui.model.PanelType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -38,7 +39,35 @@ public class PanelPool {
     private static final PanelPool sInstance = new PanelPool();
 
     private final ConcurrentHashMap<String, Panel> mPanels = new ConcurrentHashMap<>();
+    private final CopyOnWriteArrayList<OnPanelReadyListener> mListeners =
+            new CopyOnWriteArrayList<>();
     private PanelCreatorDelegate mDelegate;
+
+    /**
+     * A listener interface for receiving notifications when a panel is ready
+     * for content placement or interaction.
+     */
+    public interface OnPanelReadyListener {
+        /** Called when a panel is ready. */
+        void onPanelReady(@NonNull String panelId);
+    }
+
+    /** Adds a listener to be notified when a panel is ready. */
+    public void addOnPanelReadyListener(@NonNull OnPanelReadyListener listener) {
+        mListeners.addIfAbsent(listener);
+    }
+
+    /** Removes a previously registered listener. */
+    public void removeOnPanelReadyListener(@NonNull OnPanelReadyListener listener) {
+        mListeners.remove(listener);
+    }
+
+    /** Notifies all registered listeners that a panel is ready. */
+    public void notifyPanelReady(@NonNull String panelId) {
+        for (OnPanelReadyListener listener : mListeners) {
+            listener.onPanelReady(panelId);
+        }
+    }
 
     /** An instance of the {@link PanelPool}. */
     public static PanelPool getInstance() {
