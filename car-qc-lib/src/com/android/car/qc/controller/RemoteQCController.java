@@ -262,13 +262,14 @@ public class RemoteQCController extends BaseQCController {
         }
 
         void startObserving() {
-            ContentProviderClient provider =
-                    mContext.getContentResolver().acquireContentProviderClient(mUri);
-            if (provider != null) {
-                provider.close();
-                mContext.getContentResolver().registerContentObserver(
-                        mUri, /* notifyForDescendants= */ true, mObserver);
-                trySubscribe();
+            try (ContentProviderClient provider = getClient()) {
+                if (provider != null) {
+                    mContext.getContentResolver().registerContentObserver(
+                            mUri, /* notifyForDescendants= */ true, mObserver);
+                    trySubscribe();
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Error starting content observation for " + mUri, e);
             }
         }
 
