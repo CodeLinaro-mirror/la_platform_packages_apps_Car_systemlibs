@@ -332,6 +332,7 @@ public class StateManager {
         String panelId = panelState.getId();
         Panel panel = PanelPool.getInstance().getOrCreatePanel(panelId, panelState.getType());
         panel.setRole(panelState.getRole());
+        panel.setUxRestrictions(panelState.getUxRestrictions());
         panel.setBounds(variant.getBounds());
         panel.setVisibility(variant.isVisible());
         panel.setAlpha(variant.getAlpha());

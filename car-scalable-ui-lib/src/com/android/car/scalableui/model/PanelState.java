@@ -67,6 +67,8 @@ public class PanelState implements Cloneable {
     @Nullable
     private PanelControllerMetadata mPanelControllerMetadata;
     @Nullable
+    private UxRestrictionsState mUxRestrictions;
+    @Nullable
     private String mPendingControllerId;
     @PanelType
     private int mType;
@@ -99,6 +101,7 @@ public class PanelState implements Cloneable {
         mRestart = other.mRestart;
         mTaskBehavior = other.mTaskBehavior;
         mPanelControllerMetadata = other.mPanelControllerMetadata;
+        mUxRestrictions = other.mUxRestrictions;
     }
 
     /** Returns id */
@@ -226,6 +229,17 @@ public class PanelState implements Cloneable {
     @Nullable
     public Role getRole() {
         return mRole;
+    }
+
+    /** Returns the UX restrictions configuration for this panel state. */
+    @Nullable
+    public UxRestrictionsState getUxRestrictions() {
+        return mUxRestrictions;
+    }
+
+    /** Sets the UX restrictions configuration for this panel state. */
+    public void setUxRestrictions(@Nullable UxRestrictionsState uxRestrictions) {
+        mUxRestrictions = uxRestrictions;
     }
 
     /** Returns true if animating */
@@ -379,6 +393,8 @@ public class PanelState implements Cloneable {
                 + mRunningAnimator
                 + ", mCurrentVariant="
                 + (mCurrentVariant != null ? mCurrentVariant.getId() : "null")
+                + ", mUxRestrictions="
+                + mUxRestrictions
                 + '}';
     }
 
@@ -535,6 +551,7 @@ public class PanelState implements Cloneable {
         private List<Transition> mTransitions = new ArrayList<>();
         private PanelControllerMetadata mPanelControllerMetadata;
         private String mPendingControllerId;
+        private UxRestrictionsState mUxRestrictions;
 
         public Builder(@NonNull String id, @PanelType int type) {
             mId = id;
@@ -604,6 +621,12 @@ public class PanelState implements Cloneable {
             return this;
         }
 
+        /** Sets UX restrictions */
+        public Builder setUxRestrictions(@Nullable UxRestrictionsState uxRestrictions) {
+            mUxRestrictions = uxRestrictions;
+            return this;
+        }
+
         /** Returns the {@link PanelState} instance */
         @NonNull
         public PanelState build() {
@@ -622,6 +645,7 @@ public class PanelState implements Cloneable {
             panelState.setTransitions(mTransitions);
             panelState.setPanelControllerMetadata(mPanelControllerMetadata);
             panelState.setPendingControllerId(mPendingControllerId);
+            panelState.setUxRestrictions(mUxRestrictions);
             return panelState;
         }
     }

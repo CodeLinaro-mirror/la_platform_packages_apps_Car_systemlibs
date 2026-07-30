@@ -25,6 +25,7 @@ import com.android.car.scalableui.loader.xml.parser.AlphaParser;
 import com.android.car.scalableui.loader.xml.parser.BackgroundParser;
 import com.android.car.scalableui.loader.xml.parser.BoundsParser;
 import com.android.car.scalableui.loader.xml.parser.BreakPointsParser;
+import com.android.car.scalableui.loader.xml.parser.CarUxRestrictionsParser;
 import com.android.car.scalableui.loader.xml.parser.ControllerColorConfigParser;
 import com.android.car.scalableui.loader.xml.parser.ControllerConfigListParser;
 import com.android.car.scalableui.loader.xml.parser.ControllerConfigParser;
@@ -116,6 +117,10 @@ public class CoreParserModule implements ParserModule {
                 PanelState.class, RestartParser.RESTART_TAG, new RestartParser());
         registry.registerChildParser(
                 PanelState.class, TaskBehaviorParser.TASK_BEHAVIOR_TAG, new TaskBehaviorParser());
+        registry.registerChildParser(
+                PanelState.class,
+                CarUxRestrictionsParser.TAG_UX_RESTRICTIONS,
+                new CarUxRestrictionsParser());
         registry.registerChildParser(
                 PanelState.class, VariantParser.VARIANT_TAG, new VariantParser());
         registry.registerChildParser(
