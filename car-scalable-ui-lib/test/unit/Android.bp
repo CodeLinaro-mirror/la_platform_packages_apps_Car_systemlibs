@@ -48,6 +48,7 @@ android_test {
         "platform-test-annotations",
         "truth",
         "testng",
+        "kotlinx_coroutines_test",
     ],
 
     jni_libs: [
