@@ -16,186 +16,22 @@
 package com.android.car.scalableui.panel;
 
 import android.content.Context;
-import android.graphics.Insets;
-import android.graphics.Rect;
 import android.view.SurfaceControl;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.car.scalableui.model.Corner;
 import com.android.car.scalableui.model.PanelControllerMetadata;
 import com.android.car.scalableui.model.Role;
-import com.android.car.scalableui.model.Scale;
 
 import java.io.PrintWriter;
 
 /**
- * Represents a rectangular panel that can be displayed on the screen. Panels have properties such
- * as bounds, layer, visibility, and alpha.
+ * Represents a rectangular panel that can be displayed on the screen.
+ * Extends {@link AnimatablePanel} for visual layout animations and defines lifecycle,
+ * display, and window management properties.
  */
-public interface Panel {
-    /**
-     * Gets the bounding rectangle of this panel.
-     *
-     * @return The bounding rectangle.
-     */
-    @NonNull
-    Rect getBounds();
-
-    /**
-     * Sets the bounding rectangle of this panel.
-     *
-     * @param bounds The new bounding rectangle.
-     */
-    void setBounds(@NonNull Rect bounds);
-
-    /**
-     * Gets safe bounds. This is an area generally not overlapped by display cutouts or insets for
-     * display compatibility apps to be drawn within.
-     *
-     * @return The bounding safe rectangle.
-     */
-    @NonNull
-    Rect getSafeBounds();
-
-    /**
-     * Sets safe bounds. This is an area generally not overlapped by display cutouts or insets for
-     * display compatibility apps to be drawn within.
-     *
-     * @param safeBounds The new bounding safe rectangle.
-     */
-    void setSafeBounds(@NonNull Rect safeBounds);
-
-    /**
-     * Gets the bounds of the task toolbar associated with this panel.
-     *
-     * @return The bounding rectangle of the task toolbar.
-     */
-    @NonNull
-    Rect getTaskToolbarBounds();
-
-    /**
-     * Sets the bounds of the task toolbar associated with this panel.
-     *
-     * @param bounds The new bounding rectangle for the task toolbar.
-     */
-    void setTaskToolbarBounds(@NonNull Rect bounds);
-
-    /**
-     * Gets the layer of this panel. Panels with higher layer values are drawn on top of panels with
-     * lower layer values.
-     *
-     * @return The layer of this panel.
-     */
-    int getLayer();
-
-    /**
-     * Sets the layer of this panel.
-     *
-     * @param layer The new layer of this panel.
-     */
-    void setLayer(int layer);
-
-    /**
-     * Returns the focus on transition state.
-     *
-     * @return Whether focus on transition is allowed.
-     */
-    boolean canFocusOnTransition();
-
-    /**
-     * Sets focus on transition value
-     *
-     * @param focusOnTransition The focus value to set.
-     */
-    void setCanFocusOnTransition(boolean focusOnTransition);
-
-    /**
-     * Gets the x-coordinate of the left edge of this panel.
-     *
-     * @return The x-coordinate of the left edge.
-     */
-    int getX1();
-
-    /**
-     * Sets the x-coordinate of the left edge of this panel.
-     *
-     * @param x The new x-coordinate of the left edge.
-     */
-    void setX1(int x);
-
-    /**
-     * Gets the x-coordinate of the right edge of this panel.
-     *
-     * @return The x-coordinate of the right edge.
-     */
-    int getX2();
-
-    /**
-     * Sets the x-coordinate of the right edge of this panel.
-     *
-     * @param x The new x-coordinate of the right edge.
-     */
-    void setX2(int x);
-
-    /**
-     * Gets the y-coordinate of the top edge of this panel.
-     *
-     * @return The y-coordinate of the top edge.
-     */
-    int getY1();
-
-    /**
-     * Sets the y-coordinate of the top edge of this panel.
-     *
-     * @param y The new y-coordinate of the top edge.
-     */
-    void setY1(int y);
-
-    /**
-     * Gets the y-coordinate of the bottom edge of this panel.
-     *
-     * @return The y-coordinate of the bottom edge.
-     */
-    int getY2();
-
-    /**
-     * Sets the y-coordinate of the bottom edge of this panel.
-     *
-     * @param y The new y-coordinate of the bottom edge.
-     */
-    void setY2(int y);
-
-    /**
-     * Gets the alpha value of this panel. The alpha value is a float between 0.0 (fully
-     * transparent) and 1.0 (fully opaque).
-     *
-     * @return The alpha value of this panel.
-     */
-    float getAlpha();
-
-    /**
-     * Sets the alpha value of this panel.
-     *
-     * @param alpha The new alpha value.
-     */
-    void setAlpha(float alpha);
-
-    /**
-     * Sets the visibility of this panel.
-     *
-     * @param isVisible True if the panel should be visible, false otherwise.
-     */
-    void setVisibility(boolean isVisible);
-
-    /**
-     * Checks if this panel is visible.
-     *
-     * @return True if the panel is visible, false otherwise.
-     */
-    boolean isVisible();
-
+public interface Panel extends AnimatablePanel {
     /**
      * Sets the role of this panel. The role of a panel can be used to identify its purpose or
      * function.
@@ -219,56 +55,6 @@ public interface Panel {
 
     /** Reset the panel. */
     void reset();
-
-    /**
-     * Sets the radius for all four corners of this panel.
-     *
-     * @param radius The corner radius
-     */
-    void setCornerRadius(Corner radius);
-
-    /**
-     * Gets the radius for all four corners of this panel.
-     *
-     * @return The corner radius
-     */
-    Corner getCornerRadius();
-
-    /** Returns the ID of the panel. */
-    @NonNull
-    String getPanelId();
-
-    /** Sets the {@link Insets} */
-    void setInsets(@NonNull Insets insets);
-
-    /**
-     * @return The {@link Insets}
-     */
-    @NonNull
-    Insets getInsets();
-
-    /**
-     * Gets the scale of this panel.
-     *
-     * @return The {@link Scale} of this panel.
-     */
-    @NonNull
-    default Scale getScale() {
-        return Scale.DEFAULT_SCALE;
-    }
-
-    /**
-     * Sets the scale of this panel.
-     *
-     * @param scale The new {@link Scale}.
-     */
-    default void setScale(@NonNull Scale scale) {}
-
-    /** The gravity of this panel. */
-    int getGravity();
-
-    /** The gravity of this panel. */
-    void setGravity(int gravity);
 
     /**
      * @return The associated leash {@link SurfaceControl}

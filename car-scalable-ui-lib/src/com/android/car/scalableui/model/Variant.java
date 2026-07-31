@@ -15,6 +15,8 @@
  */
 package com.android.car.scalableui.model;
 
+import static com.android.car.scalableui.api.model.PanelSpecKt.toImmutable;
+
 import android.animation.Animator;
 import android.animation.FloatEvaluator;
 import android.animation.IntEvaluator;
@@ -24,13 +26,15 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.animation.Interpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.car.scalableui.api.model.PanelSpec;
 import com.android.car.scalableui.loader.xml.parser.BoundsParser;
-import com.android.car.scalableui.panel.Panel;
+import com.android.car.scalableui.panel.AnimatablePanel;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -144,7 +148,7 @@ public class Variant {
      */
     @Nullable
     public Animator getAnimator(
-            @NonNull Panel panel,
+            @NonNull AnimatablePanel panel,
             @NonNull Variant toVariant,
             long duration,
             long delay,
@@ -155,7 +159,8 @@ public class Variant {
             float fromAlpha = panel.getAlpha();
             float toAlpha = toVariant.getAlpha();
             Corner fromCornerRadius = panel.getCornerRadius();
-            Corner toCornerRadius = toVariant.getCornerRadius();
+            Corner toCornerRadius = toVariant.getCornerRadius() != null
+                    ? toVariant.getCornerRadius() : Corner.DEFAULT_CORNER;
             Rect fromBounds = new Rect(panel.getBounds());
             Rect toBounds = new Rect(toVariant.getBounds());
             boolean isVisible = panel.isVisible() || toVariant.isVisible();
@@ -220,6 +225,154 @@ public class Variant {
                     });
             return valueAnimator;
         }
+    }
+
+    /**
+     * Converts the Variant properties to an immutable {@link PanelSpec}.
+     */
+    @NonNull
+    public PanelSpec toPanelSpec(
+            @NonNull String panelId,
+            int displayId,
+            @Nullable Role role,
+            @Nullable Restart restart,
+            @Nullable TaskBehavior taskBehavior,
+            @Nullable PanelControllerMetadata panelControllerMetadata,
+            @Nullable String txName) {
+        int gravity = Gravity.NO_GRAVITY;
+        if (this instanceof GravityVariant) {
+            gravity = ((GravityVariant) this).getGravity();
+        }
+        return new PanelSpec(
+                panelId,
+                displayId,
+                this.isVisible(),
+                this.isVisible(),
+                this.getAlpha(),
+                this.getLayer(),
+                toImmutable(this.getBounds()),
+                toImmutable(this.getSafeBounds()),
+                this.getInsets(),
+                this.getCornerRadius() != null ? this.getCornerRadius() : Corner.DEFAULT_CORNER,
+                this.getScale(),
+                gravity,
+                toImmutable(this.getTaskToolbarBounds()),
+                this.canFocusOnTransition(),
+                this.getDecors(),
+                role,
+                panelControllerMetadata,
+                taskBehavior,
+                restart,
+                txName
+        );
+    }
+
+    /**
+     * Interpolates between this variant and the target variant at the given fraction.
+     * Returns a new {@link PanelSpec} representing the intermediate state.
+     */
+    @NonNull
+    public PanelSpec interpolateTo(
+            @NonNull String panelId,
+            @NonNull Variant toVariant,
+            float fraction,
+            int displayId,
+            @Nullable Role role,
+            @Nullable Restart restart,
+            @Nullable TaskBehavior taskBehavior,
+            @Nullable PanelControllerMetadata panelControllerMetadata,
+            @Nullable String txName) {
+        if (toVariant instanceof KeyFrameVariant) {
+            return fraction >= 1.0f
+                    ? toVariant.toPanelSpec(
+                            panelId, displayId, role, restart, taskBehavior,
+                            panelControllerMetadata, txName)
+                    : this.toPanelSpec(
+                            panelId, displayId, role, restart, taskBehavior,
+                            panelControllerMetadata, txName);
+        }
+
+        float fromAlpha = this.getAlpha();
+        float toAlpha = toVariant.getAlpha();
+        Corner fromCornerRadius =
+                this.getCornerRadius() != null ? this.getCornerRadius() : Corner.DEFAULT_CORNER;
+        Corner toCornerRadius =
+                toVariant.getCornerRadius() != null
+                        ? toVariant.getCornerRadius()
+                        : Corner.DEFAULT_CORNER;
+        Rect fromBounds = this.getBounds();
+        Rect toBounds = toVariant.getBounds();
+        boolean isVisible = this.isVisible() || toVariant.isVisible();
+        int layer = toVariant.getLayer();
+        boolean canFocusOnTransition = toVariant.canFocusOnTransition();
+        Rect fromInsets = this.getInsets().toRect();
+        Rect toInsets = toVariant.getInsets().toRect();
+        Scale fromScale = this.getScale();
+        Scale toScale = toVariant.getScale();
+        Rect fromTaskToolbarBounds = this.getTaskToolbarBounds();
+        Rect toTaskToolbarBounds = toVariant.getTaskToolbarBounds();
+
+        Rect bounds = mRectEvaluator.evaluate(fraction, fromBounds, toBounds);
+        float alpha = mFloatEvaluator.evaluate(fraction, fromAlpha, toAlpha);
+
+        Corner.Builder cornerBuilder = new Corner.Builder();
+        cornerBuilder.setTopLeftRadius(
+                mIntEvaluator.evaluate(
+                        fraction,
+                        fromCornerRadius.getTopLeftRadius(),
+                        toCornerRadius.getTopLeftRadius()));
+        cornerBuilder.setTopRightRadius(
+                mIntEvaluator.evaluate(
+                        fraction,
+                        fromCornerRadius.getTopRightRadius(),
+                        toCornerRadius.getTopRightRadius()));
+        cornerBuilder.setBottomLeftRadius(
+                mIntEvaluator.evaluate(
+                        fraction,
+                        fromCornerRadius.getBottomLeftRadius(),
+                        toCornerRadius.getBottomLeftRadius()));
+        cornerBuilder.setBottomRightRadius(
+                mIntEvaluator.evaluate(
+                        fraction,
+                        fromCornerRadius.getBottomRightRadius(),
+                        toCornerRadius.getBottomRightRadius()));
+
+        Rect insetsRect = mRectEvaluator.evaluate(fraction, fromInsets, toInsets);
+        float sx = mFloatEvaluator.evaluate(fraction, fromScale.getX(), toScale.getX());
+        float sy = mFloatEvaluator.evaluate(fraction, fromScale.getY(), toScale.getY());
+        Rect taskToolbarBounds =
+                mRectEvaluator.evaluate(fraction, fromTaskToolbarBounds, toTaskToolbarBounds);
+
+        int gravity = Gravity.NO_GRAVITY;
+        if (toVariant instanceof GravityVariant) {
+            gravity = ((GravityVariant) toVariant).getGravity();
+        } else if (this instanceof GravityVariant) {
+            gravity = fraction >= 1.0f ? Gravity.NO_GRAVITY : ((GravityVariant) this).getGravity();
+        }
+
+        return new PanelSpec(
+                panelId,
+                displayId,
+                fraction >= 1.0f ? toVariant.isVisible() : isVisible,
+                toVariant.isVisible(),
+                alpha,
+                layer,
+                toImmutable(bounds),
+                toImmutable(mRectEvaluator.evaluate(fraction, this.getSafeBounds(),
+                        toVariant.getSafeBounds())),
+                Insets.of(insetsRect),
+                cornerBuilder.build(),
+                new Scale(sx, sy),
+                gravity,
+                toImmutable(taskToolbarBounds),
+                canFocusOnTransition,
+                toVariant.getDecors(),
+                role,
+                panelControllerMetadata,
+                taskBehavior,
+                restart,
+                txName
+        );
     }
 
     /**
@@ -491,7 +644,7 @@ public class Variant {
      * @param oldVariants The list of original variants.
      * @param newVariants The list of new variants to compare against.
      * @return {@code true} if both lists contain the same set of critical variants; {@code false}
-     *     otherwise.
+     * otherwise.
      */
     public static boolean matchesVariantList(
             @NonNull List<Variant> oldVariants, @NonNull List<Variant> newVariants) {
