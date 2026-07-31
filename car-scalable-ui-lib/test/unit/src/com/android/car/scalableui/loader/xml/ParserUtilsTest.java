@@ -35,6 +35,7 @@ import android.util.TypedValue;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.car.scalableui.loader.xml.parser.ParserUtils;
+import com.android.car.scalableui.loader.xml.parser.ValueParser;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -180,6 +181,42 @@ public class ParserUtilsTest {
                 .getValue(eq(resId), any(TypedValue.class), eq(true));
 
         assertThat(ParserUtils.getDimensionPixelSize(mContext, mAttrs, "attr", 0, true))
+                .isEqualTo(500);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_themeAttribute() {
+        ValueParser parser = mock(ValueParser.class);
+        when(parser.parseDimensionPixelSize(eq(mContext), eq("?attr/oemShapeCornerMedium"), eq(0)))
+                .thenReturn(24);
+
+        assertThat(ParserUtils.parseDimensionPixelSize(
+                mContext, parser, "?attr/oemShapeCornerMedium", 0, true))
+                .isEqualTo(24);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_themeAttributeImplicitPrefix() {
+        ValueParser parser = mock(ValueParser.class);
+        when(parser.parseDimensionPixelSize(eq(mContext), eq("?oemShapeCornerMedium"), eq(0)))
+                .thenReturn(16);
+
+        assertThat(ParserUtils.parseDimensionPixelSize(
+                mContext, parser, "?oemShapeCornerMedium", 0, true))
+                .isEqualTo(16);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_percentageStringFallback() {
+        ValueParser parser = mock(ValueParser.class);
+        // When valueParser returns 0 for a string percentage token, ensure fallback to
+        // parseDimensionString
+        when(parser.parseDimensionPixelSize(eq(mContext), eq("50%"), eq(0)))
+                .thenReturn(0);
+
+        // Width is 1000 in setUp(), 50% should compute to 500
+        assertThat(ParserUtils.parseDimensionPixelSize(
+                mContext, parser, "50%", 0, true))
                 .isEqualTo(500);
     }
 }
