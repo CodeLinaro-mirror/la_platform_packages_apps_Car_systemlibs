@@ -62,4 +62,13 @@ public class PanelControllerMetadataTest {
         assertEquals(1, list.size());
         assertEquals("value1", list.get(0));
     }
+
+    @Test
+    public void getListConfiguration_missingKey_returnsEmptyList() {
+        PanelControllerMetadata metadata = PanelControllerMetadata.builder("testId").build();
+
+        List<String> list = metadata.getListConfiguration("NON_EXISTENT_KEY");
+        assertNotNull(list);
+        assertEquals(0, list.size());
+    }
 }
