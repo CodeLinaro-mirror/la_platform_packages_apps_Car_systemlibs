@@ -67,23 +67,11 @@ public class ResourceValueParser extends BaseValueParser {
 
     @Override
     public int parseColor(@NonNull Context context, @NonNull String value) {
-        if (value.startsWith("?")) {
-            String attrName = value.startsWith("?attr/") ? value.substring(6) : value.substring(1);
-            int attrId = context.getResources().getIdentifier(
-                    attrName, "attr", context.getPackageName());
-            if (attrId != 0) {
-                TypedValue outValue = new TypedValue();
-                if (context.getTheme().resolveAttribute(attrId, outValue, true)) {
-                    return outValue.resourceId != 0
-                            ? context.getColor(outValue.resourceId)
-                            : outValue.data;
-                }
-            }
-        } else if (value.startsWith("@")) {
-            int resId = getResourceId(context, value, "color");
-            if (resId != 0) {
-                return context.getResources().getColor(resId, context.getTheme());
-            }
+        TypedValue outValue = resolveReference(context, value, "color");
+        if (outValue != null) {
+            return outValue.resourceId != 0
+                    ? context.getColor(outValue.resourceId)
+                    : outValue.data;
         }
         return super.parseColor(context, value);
     }
@@ -153,18 +141,14 @@ public class ResourceValueParser extends BaseValueParser {
 
     @Override
     public float parseFloat(@NonNull Context context, @Nullable String value, float defValue) {
-        if (value != null && value.startsWith("@")) {
-            int resId = getResourceId(context, value, "dimen");
-            if (resId != 0) {
-                try {
-                    // Use TypedValue for float resources
-                    TypedValue outValue = new TypedValue();
-                    context.getResources().getValue(resId, outValue, true);
-                    if (outValue.type == TypedValue.TYPE_FLOAT) {
-                        return outValue.getFloat();
-                    }
-                } catch (Resources.NotFoundException e) {
-                    Log.w(TAG, "Float resource not found for: " + value, e);
+        if (value != null) {
+            TypedValue outValue = resolveReference(context, value, "dimen");
+            if (outValue != null) {
+                if (outValue.type == TypedValue.TYPE_FLOAT) {
+                    return outValue.getFloat();
+                } else if (outValue.type >= TypedValue.TYPE_FIRST_INT
+                        && outValue.type <= TypedValue.TYPE_LAST_INT) {
+                    return (float) outValue.data;
                 }
             }
         }
@@ -174,19 +158,12 @@ public class ResourceValueParser extends BaseValueParser {
     @Override
     public int parseDimensionPixelSize(
             @NonNull Context context, @Nullable String value, int defValue) {
-        if (value != null && value.startsWith("@")) {
-            int resId = getResourceId(context, value, "dimen");
-            if (resId != 0) {
-                TypedValue outValue = new TypedValue();
-                context.getResources().getValue(resId, outValue, true);
-                if (outValue.type == TypedValue.TYPE_DIMENSION) {
-                    return context.getResources().getDimensionPixelSize(resId);
-                } else if (outValue.type >= TypedValue.TYPE_FIRST_INT
-                        && outValue.type <= TypedValue.TYPE_LAST_INT) {
-                    return outValue.data;
-                } else if (outValue.type == TypedValue.TYPE_STRING) {
-                    return super.parseDimensionPixelSize(
-                            context, outValue.string.toString(), defValue);
+        if (value != null) {
+            TypedValue outValue = resolveReference(context, value, "dimen");
+            if (outValue != null) {
+                Integer dimen = resolveDimensionPixelSize(context, outValue, defValue);
+                if (dimen != null) {
+                    return dimen;
                 }
             }
         }
@@ -286,5 +263,85 @@ public class ResourceValueParser extends BaseValueParser {
             Log.w(TAG, "Failed to resolve resource: " + value, e);
             return 0;
         }
+    }
+
+    @Nullable
+    private TypedValue resolveReference(
+            @NonNull Context context, @Nullable String value, @Nullable String defType) {
+        if (value == null || value.length() < 2
+                || (!value.startsWith("?") && !value.startsWith("@"))) {
+            return null;
+        }
+        TypedValue outValue = new TypedValue();
+        try {
+            if (value.startsWith("?")) {
+                int attrId = getAttrId(context, value);
+                if (attrId != 0 && context.getTheme().resolveAttribute(attrId, outValue, true)) {
+                    return outValue;
+                }
+            } else if (value.startsWith("@")) {
+                int resId = getResourceId(context, value, defType);
+                if (resId != 0) {
+                    context.getResources().getValue(resId, outValue, true);
+                    return outValue;
+                }
+            }
+        } catch (Resources.NotFoundException e) {
+            Log.w(TAG, "Resource not found for: " + value, e);
+        }
+        return null;
+    }
+
+    private int getAttrId(@NonNull Context context, @NonNull String value) {
+        if (value.length() < 2) {
+            return 0;
+        }
+        try {
+            String attrName = value.substring(1);
+            if (attrName.startsWith("*")) {
+                attrName = attrName.substring(1);
+            }
+            if (attrName.startsWith("attr/")) {
+                attrName = attrName.substring(5);
+            }
+            int attrId = context.getResources().getIdentifier(
+                    attrName, "attr", context.getPackageName());
+            if (attrId == 0) {
+                attrId = context.getResources().getIdentifier(
+                        attrName, null, context.getPackageName());
+            }
+            return attrId;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to resolve attribute: " + value, e);
+            return 0;
+        }
+    }
+
+    @Nullable
+    private Integer resolveDimensionPixelSize(
+            @NonNull Context context, @NonNull TypedValue outValue, int defValue) {
+        if (outValue.type == TypedValue.TYPE_DIMENSION) {
+            if (outValue.resourceId != 0) {
+                try {
+                    return context.getResources().getDimensionPixelSize(outValue.resourceId);
+                } catch (Resources.NotFoundException e) {
+                    Log.w(
+                            TAG,
+                            "Failed to resolve dimension resource ID: " + outValue.resourceId,
+                            e);
+                }
+            }
+            return TypedValue.complexToDimensionPixelSize(
+                    outValue.data, context.getResources().getDisplayMetrics());
+        }
+        if (outValue.type >= TypedValue.TYPE_FIRST_INT
+                && outValue.type <= TypedValue.TYPE_LAST_INT) {
+            return outValue.data;
+        }
+        if (outValue.type == TypedValue.TYPE_STRING) {
+            return super.parseDimensionPixelSize(
+                    context, outValue.string.toString(), defValue);
+        }
+        return null;
     }
 }
