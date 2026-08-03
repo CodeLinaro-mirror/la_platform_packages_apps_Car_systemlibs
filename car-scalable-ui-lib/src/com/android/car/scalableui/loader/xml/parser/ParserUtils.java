@@ -95,22 +95,10 @@ public final class ParserUtils {
             return null;
         }
         if (valueParser != null) {
-            int resourceId = valueParser.parseResourceId(context, value, 0);
-            if (resourceId != 0) {
-                TypedValue outValue = new TypedValue();
-                try {
-                    context.getResources().getValue(resourceId, outValue, true);
-                    if (outValue.type == TypedValue.TYPE_DIMENSION) {
-                        return context.getResources().getDimensionPixelSize(resourceId);
-                    } else if (outValue.type >= TypedValue.TYPE_FIRST_INT
-                            && outValue.type <= TypedValue.TYPE_LAST_INT) {
-                        return outValue.data;
-                    } else if (outValue.type == TypedValue.TYPE_STRING) {
-                        String strValue = outValue.string.toString();
-                        return parseDimensionString(context, strValue, displayId, isHorizontal);
-                    }
-                } catch (Exception e) {
-                    Log.w(TAG, "Failed to resolve dimension resource: " + resourceId, e);
+            if (value.startsWith("?") || value.startsWith("@")) {
+                int dimen = valueParser.parseDimensionPixelSize(context, value, 0);
+                if (dimen != 0 || !value.contains("%")) {
+                    return dimen;
                 }
             }
         }
