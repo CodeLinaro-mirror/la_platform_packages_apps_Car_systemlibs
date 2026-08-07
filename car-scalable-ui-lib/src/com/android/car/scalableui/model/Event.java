@@ -101,6 +101,12 @@ public class Event {
         return mTokens.get(PANEL_ID_TOKEN_ID);
     }
 
+    /** Returns the set of display ids that this event is applicable to. */
+    @NonNull
+    public Set<Integer> getApplicableDisplays() {
+        return Collections.unmodifiableSet(mApplicableDisplays);
+    }
+
     /**
      * Whether the passed in parameters match this event.
      *

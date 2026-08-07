@@ -38,10 +38,12 @@ public class TaskBehaviorParser implements XmlChildParser<PanelState> {
     public static final String TASK_BEHAVIOR_TAG = "TaskBehavior";
     public static final String TASK_PROPERTIES_ATTRIBUTE = "taskProperties";
     public static final String NEW_TASK_LAUNCH_POLICY_ATTRIBUTE = "newTaskLaunchPolicy";
+    public static final String CLEAR_BACK_STACK_POLICY_ATTRIBUTE = "clearBackStackPolicy";
 
     private static class TaskBehaviorParsingState {
         String mTaskProperties = TaskBehavior.TASK_PROPERTY_DEFAULT;
         String mNewTaskLaunchPolicy = TaskBehavior.NEW_TASK_LAUNCH_POLICY_DEFAULT;
+        String mClearBackStackPolicy = TaskBehavior.CLEAR_BACK_STACK_POLICY_DEFAULT;
     }
 
     private static final AttributeMap<TaskBehaviorParsingState> ATTRIBUTES =
@@ -52,6 +54,9 @@ public class TaskBehaviorParser implements XmlChildParser<PanelState> {
                     .addString(
                             NEW_TASK_LAUNCH_POLICY_ATTRIBUTE,
                             (state, value) -> state.mNewTaskLaunchPolicy = value)
+                    .addString(
+                            CLEAR_BACK_STACK_POLICY_ATTRIBUTE,
+                            (state, value) -> state.mClearBackStackPolicy = value)
                     .build();
 
     @NonNull
@@ -68,7 +73,9 @@ public class TaskBehaviorParser implements XmlChildParser<PanelState> {
             }
             XmlPullParserHelper.throwIfUnknownTag(parser);
         }
-        return new TaskBehavior(state.mTaskProperties, state.mNewTaskLaunchPolicy);
+
+        return new TaskBehavior(state.mTaskProperties, state.mNewTaskLaunchPolicy,
+                state.mClearBackStackPolicy);
     }
 
     @Override
