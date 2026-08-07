@@ -22,7 +22,7 @@ import android.graphics.Rect
 import android.view.Gravity
 import android.view.animation.Interpolator
 import androidx.annotation.NonNull
-import com.android.car.scalableui.panel.Panel
+import com.android.car.scalableui.panel.AnimatablePanel
 
 /**
  * A specialized version of [Variant] that includes a gravity property.
@@ -47,7 +47,7 @@ open class GravityVariant : Variant {
     }
 
     override fun getAnimator(
-        panel: Panel,
+        panel: AnimatablePanel,
         toVariant: Variant,
         duration: Long,
         delay: Long,

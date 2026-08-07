@@ -24,7 +24,7 @@ import android.view.animation.Interpolator;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.car.scalableui.panel.Panel;
+import com.android.car.scalableui.panel.AnimatablePanel;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +112,7 @@ public class Transition {
      * @return The animator for the transition.
      */
     @Nullable
-    public Animator getAnimator(@NonNull Panel panel, @NonNull Variant fromVariant) {
+    public Animator getAnimator(@NonNull AnimatablePanel panel, @NonNull Variant fromVariant) {
         if (DEBUG) {
             Log.d(
                     TAG,
@@ -134,6 +134,22 @@ public class Transition {
         }
         return fromVariant.getAnimator(
                 panel, mToVariant, mDuration, mDelay, mInterpolator);
+    }
+
+    /**
+     * Returns the custom animator if configured.
+     */
+    @Nullable
+    public Animator getCustomAnimator() {
+        return mAnimator;
+    }
+
+    /**
+     * Returns the list of events that trigger this transition.
+     */
+    @NonNull
+    public List<Event> getEvents() {
+        return mEvents;
     }
 
     /**
