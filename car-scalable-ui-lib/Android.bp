@@ -34,6 +34,7 @@ android_library {
         "com_android_car_scalableui_flags_lib",
         "com_android_wm_shell_flags_lib",
         "com_android_systemui_car_flags_lib",
+        "kotlinx-coroutines-android",
         "kotlin-stdlib",
     ],
 }

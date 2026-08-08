@@ -139,6 +139,18 @@ public class PanelState implements Cloneable {
         return mRestart;
     }
 
+    /** Returns all variants registered to this panel */
+    @NonNull
+    public List<Variant> getVariants() {
+        return mVariants;
+    }
+
+    /** Returns all transitions registered to this panel */
+    @NonNull
+    public List<Transition> getTransitions() {
+        return mTransitions;
+    }
+
     /** Add task behavior */
     public void addTaskBehavior(@NonNull TaskBehavior taskBehavior) {
         mTaskBehavior = taskBehavior;
