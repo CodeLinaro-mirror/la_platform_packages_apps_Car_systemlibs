@@ -257,8 +257,7 @@ public class PanelTransaction {
 
     private boolean hasStateForPanel(@NonNull String panelId) {
         return mTransactionMap.containsKey(panelId)
-                || mAnimatorMap.containsKey(panelId)
-                || mLockedPanelIdSet.contains(panelId);
+                || mAnimatorMap.containsKey(panelId);
     }
 
     /** Builder for {@link PanelTransaction}. */

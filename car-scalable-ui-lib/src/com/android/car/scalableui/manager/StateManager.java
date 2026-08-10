@@ -146,6 +146,11 @@ public class StateManager {
         return handleEvents(events, /* force= */ false);
     }
 
+    /** See {@link #handleEvents} */
+    public static PanelTransaction handleEvents(List<Event> events, boolean force) {
+        return handleEvents(events, force, null);
+    }
+
     /**
      * Handles one or more events by triggering state transitions for panels with matching
      * transitions. This method iterates through all registered panel definitions, checks if any
@@ -153,9 +158,13 @@ public class StateManager {
      * and applies the transition (including animations) if found.
      *
      * @param events The events to be handled.
-     * @param force  If the transition should apply even if the variants are considered the same
+     * @param force If the transition should apply even if the variants are considered the same
+     * @param previousTransaction The previous transaction's toVariant that should be considered as
+     *                            the starting point for this transition (because of mis-ordered
+     *                            transition execution).
      */
-    public static PanelTransaction handleEvents(List<Event> events, boolean force) {
+    public static PanelTransaction handleEvents(List<Event> events, boolean force,
+            @Nullable PanelTransaction previousTransaction) {
         logIfDebuggable(() -> "handleEvents " + events);
         PanelTransaction.Builder panelTransactionBuilder = new PanelTransaction.Builder();
 
@@ -177,7 +186,18 @@ public class StateManager {
                     continue;
                 }
 
-                Pair<Transition, Event> toApply = getTransitionForEvents(panelState, events);
+                Variant fromVariant = panelState.getCurrentVariant();
+                Transition prevTransition = null;
+                if (previousTransaction != null) {
+                    prevTransition = previousTransaction.getPanelTransactionState(
+                            panelState.getId());
+                    if (prevTransition != null) {
+                        fromVariant = prevTransition.getToVariant();
+                    }
+                }
+
+                Pair<Transition, Event> toApply = getTransitionForEvents(
+                        panelState, events, prevTransition);
                 if (toApply == null) {
                     logIfDebuggable(() -> "No transition for " + panelState.getId());
                     panelTransactionBuilder.addLockedPanelId(panelState.getId());
@@ -190,7 +210,6 @@ public class StateManager {
                         .getOrCreatePanel(panelState.getId(), panelState.getType());
 
                 Variant toVariant = transition.getToVariant();
-                Variant fromVariant = panelState.getCurrentVariant();
 
                 if (fromVariant == null) {
                     logIfDebuggable(() -> "fromVariant is null for " + panel.getPanelId());
@@ -213,7 +232,7 @@ public class StateManager {
                     continue;
                 }
 
-                Animator animator = transition.getAnimator(panel, panelState.getCurrentVariant());
+                Animator animator = transition.getAnimator(panel, fromVariant);
                 if (animator != null) {
                     // Update the internal state to the new variant and show the transition
                     // animation
@@ -278,8 +297,8 @@ public class StateManager {
      */
     @Nullable
     private static Pair<Transition, Event> getTransitionForEvents(@NonNull PanelState state,
-            @NonNull List<Event> events) {
-        Transition transition = null;
+            @NonNull List<Event> events, @Nullable Transition prevTransition) {
+        Transition transition = prevTransition;
         Event appliedEvent = null;
         for (Event event : events) {
             Transition newTransition;
@@ -293,7 +312,7 @@ public class StateManager {
                 appliedEvent = event;
             }
         }
-        if (transition == null || appliedEvent == null) {
+        if (transition == null || transition == prevTransition || appliedEvent == null) {
             return null;
         }
         return Pair.create(transition, appliedEvent);
