@@ -219,4 +219,27 @@ public class ParserUtilsTest {
                 mContext, parser, "50%", 0, true))
                 .isEqualTo(500);
     }
+
+    @Test
+    public void testGetNormalizedCondition() {
+        assertThat(ParserUtils.getNormalizedCondition(
+                mContext, "@id/my_panel.@id/my_property"))
+                .isEqualTo("my_panel.my_property");
+
+        assertThat(ParserUtils.getNormalizedCondition(
+                mContext, "@+id/my_panel.@+id/my_property"))
+                .isEqualTo("my_panel.my_property");
+
+        assertThat(ParserUtils.getNormalizedCondition(
+                mContext, "@id/my_property"))
+                .isEqualTo("my_property");
+
+        assertThat(ParserUtils.getNormalizedCondition(
+                mContext, "-@id/my_panel.@id/prop1, @id/prop2"))
+                .isEqualTo("-my_panel.prop1, prop2");
+
+        assertThat(ParserUtils.getNormalizedCondition(
+                mContext, "(@id/panel1.@id/prop1 | @id/panel2.@id/prop2)"))
+                .isEqualTo("(panel1.prop1 | panel2.prop2)");
+    }
 }

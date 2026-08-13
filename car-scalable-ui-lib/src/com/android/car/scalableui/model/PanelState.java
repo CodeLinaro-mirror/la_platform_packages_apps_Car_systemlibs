@@ -29,6 +29,9 @@ import androidx.annotation.VisibleForTesting;
 import com.android.car.scalableui.Flags;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -74,6 +77,8 @@ public class PanelState implements Cloneable {
     @PanelType
     private int mType;
 
+    private final Map<String, PanelProperty> mProperties = new LinkedHashMap<>();
+
     /**
      * Constructor for PanelState.
      *
@@ -101,6 +106,9 @@ public class PanelState implements Cloneable {
         mPendingControllerId = other.mPendingControllerId;
         mRestart = other.mRestart;
         mTaskBehavior = other.mTaskBehavior;
+        for (Map.Entry<String, PanelProperty> entry : other.mProperties.entrySet()) {
+            mProperties.put(entry.getKey(), new PanelProperty(entry.getValue()));
+        }
         mPanelControllerMetadata = other.mPanelControllerMetadata;
         mUxRestrictions = other.mUxRestrictions;
     }
@@ -419,7 +427,83 @@ public class PanelState implements Cloneable {
                 + (mCurrentVariant != null ? mCurrentVariant.getId() : "null")
                 + ", mUxRestrictions="
                 + mUxRestrictions
+                + ", mProperties="
+                + mProperties
                 + '}';
+    }
+
+    /**
+     * Adds a stateful property to the panel state.
+     * @param property The property to add.
+     */
+    public void addProperty(@NonNull PanelProperty property) {
+        mProperties.put(property.getId(), property);
+    }
+
+    /**
+     * Returns all properties defined on this panel as an unmodifiable collection.
+     * @return An encapsulated, read-only collection of properties.
+     */
+    @NonNull
+    public Collection<PanelProperty> getProperties() {
+        return Collections.unmodifiableCollection(mProperties.values());
+    }
+
+    /**
+     * Checks if a specific property is currently active (evaluates to true).
+     * @param id The ID of the property.
+     * @return True if the property is active, false otherwise.
+     */
+    public boolean isPropertyActive(@NonNull String id) {
+        PanelProperty property = mProperties.get(id);
+        return property != null && property.isActive();
+    }
+
+    /**
+     * Resets all properties to their default values.
+     */
+    public void resetProperties() {
+        for (PanelProperty property : mProperties.values()) {
+            property.reset();
+        }
+    }
+
+    /**
+     * Updates properties based on the given event.
+     * @param event The event to process.
+     * @return A list of PanelPropertyEvents representing changed properties.
+     */
+    @NonNull
+    public List<PanelPropertyEvent> updateProperty(@NonNull Event event) {
+        return updateProperty(event, null, null);
+    }
+
+    /**
+     * Updates properties based on the given event, propagating prior and new state providers.
+     *
+     * <p>This method evaluates whether a property must be updated by inspecting the evaluation
+     * outcomes emitted by the oldProvider and the newProvider, decoupled from localized property
+     * changes.
+     *
+     * @param event The event to process.
+     * @param oldProvider Provider for prior property states.
+     * @param newProvider Provider for post-update property states.
+     * @return A list of PanelPropertyEvents representing changed properties.
+     */
+    @NonNull
+    public List<PanelPropertyEvent> updateProperty(
+            @NonNull Event event,
+            @Nullable PanelPropertyProvider oldProvider,
+            @Nullable PanelPropertyProvider newProvider) {
+        List<PanelPropertyEvent> changes = new ArrayList<>();
+        for (PanelProperty property : mProperties.values()) {
+            PanelPropertyEvent changeEvent = property.handleEvent(
+                    event, oldProvider, newProvider);
+            if (changeEvent != null) {
+                changes.add(changeEvent);
+            }
+        }
+        return changes;
     }
 
     /** Shorter version of {@link #toString()} */
