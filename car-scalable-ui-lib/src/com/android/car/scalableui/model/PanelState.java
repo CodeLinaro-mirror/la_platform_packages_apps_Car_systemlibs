@@ -24,6 +24,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.car.scalableui.Flags;
 
@@ -67,6 +68,8 @@ public class PanelState implements Cloneable {
     @Nullable
     private PanelControllerMetadata mPanelControllerMetadata;
     @Nullable
+    private UxRestrictionsState mUxRestrictions;
+    @Nullable
     private String mPendingControllerId;
     @PanelType
     private int mType;
@@ -99,6 +102,7 @@ public class PanelState implements Cloneable {
         mRestart = other.mRestart;
         mTaskBehavior = other.mTaskBehavior;
         mPanelControllerMetadata = other.mPanelControllerMetadata;
+        mUxRestrictions = other.mUxRestrictions;
     }
 
     /** Returns id */
@@ -192,8 +196,16 @@ public class PanelState implements Cloneable {
         setVariant(id, null);
     }
 
-    /** Sets role. */
+    /**
+     * Sets role.
+     *
+     * @throws IllegalStateException If the role is default but the panel type is not TASK.
+     */
     public void setRole(@Nullable Role role) {
+        if (role != null && role.isDefault() && mType != PanelType.TASK) {
+            throw new IllegalStateException(
+                    "Only TASK panels can have a default role, found type: " + mType);
+        }
         mRole = role;
     }
 
@@ -228,6 +240,22 @@ public class PanelState implements Cloneable {
         return mRole;
     }
 
+    /** Returns the UX restrictions configuration for this panel state. */
+    @Nullable
+    public UxRestrictionsState getUxRestrictions() {
+        return mUxRestrictions;
+    }
+
+    /** Sets the UX restrictions configuration for this panel state. */
+    public void setUxRestrictions(@Nullable UxRestrictionsState uxRestrictions) {
+        mUxRestrictions = uxRestrictions;
+    }
+
+    /** Returns true if this panel is a default panel (has default role). */
+    public boolean isDefault() {
+        return mRole != null && mRole.isDefault();
+    }
+
     /** Returns true if animating */
     public boolean isAnimating() {
         return mRunningAnimator != null && mRunningAnimator.isRunning();
@@ -245,6 +273,15 @@ public class PanelState implements Cloneable {
     /** Called on animation end */
     public void onAnimationEnd() {
         mRunningAnimator = null;
+    }
+
+    /** Cancels running animation if any and removes all listeners. */
+    public void cancelAnimation() {
+        if (mRunningAnimator != null) {
+            mRunningAnimator.removeAllListeners();
+            mRunningAnimator.cancel();
+            mRunningAnimator = null;
+        }
     }
 
     /** Returns transition for the given event */
@@ -339,7 +376,8 @@ public class PanelState implements Cloneable {
         return mPanelControllerMetadata;
     }
 
-    private void setPanelControllerMetadata(
+    @VisibleForTesting
+    void setPanelControllerMetadata(
             @Nullable PanelControllerMetadata panelControllerMetadata) {
         mPanelControllerMetadata = panelControllerMetadata;
     }
@@ -379,6 +417,8 @@ public class PanelState implements Cloneable {
                 + mRunningAnimator
                 + ", mCurrentVariant="
                 + (mCurrentVariant != null ? mCurrentVariant.getId() : "null")
+                + ", mUxRestrictions="
+                + mUxRestrictions
                 + '}';
     }
 
@@ -423,24 +463,79 @@ public class PanelState implements Cloneable {
     }
 
     /**
-     * Checks if this {@code PanelState} matches another, considering only properties that require a
-     * window transaction to update.
+     * Checks if this {@code PanelState} matches another, determining if it can be reused.
      *
-     * <p>This method compares the panel's identity (ID, type, display ID) and performs a deep
-     * comparison of its variants. If the delta between the two panel states does not require a
-     * window transaction to update (e.g., only corner radius or insets have changed), the states
-     * are considered to match.
+     * <p>A panel is considered matching/reusable if:
+     * <ul>
+     *   <li>It has the same {@code displayId}.
+     *   <li>It is a {@link PanelType#TASK} or {@link PanelType#DECOR} panel with a matching ID.
+     *   <li>For default panels, they match if they have the same ID and display.
+     *   <li>It does not transition between a default role and a non-default role.
+     *   <li>For {@link PanelType#DECOR} panels, they match if the panel ID and display are the
+     *       same, regardless of panel controller metadata.
+     *   <li>For {@link PanelType#TASK} panels, they require matching role and controller
+     *       configurations.
+     *   <li>Other panel types (e.g. system bars, HUNs) do not match and return {@code false}.
+     * </ul>
      *
-     * @param that The {@code PanelState} to compare against.
-     * @return {@code true} if the identity matches and the variants match (requiring no window
-     * transaction to update); {@code false} otherwise.
+     * @param newState The new {@code PanelState} to compare with.
+     * @return {@code true} if the panel states match; {@code false} otherwise.
      */
-    public boolean matches(PanelState that) {
-        if (that == null) return false;
-        return mDisplayId == that.mDisplayId
-                && mType == that.mType
-                && Objects.equals(mId, that.mId)
-                && Variant.matchesVariantList(mVariants, that.mVariants);
+    public boolean matches(@NonNull PanelState newState) {
+        // If it's not a TaskPanel or DecorPanel, it cannot be reused.
+        if (mType != PanelType.TASK && mType != PanelType.DECOR) {
+            return false;
+        }
+        if (mType != newState.mType) {
+            return false;
+        }
+        if (mDisplayId != newState.mDisplayId) {
+            return false;
+        }
+        if (!Objects.equals(mId, newState.mId)) {
+            return false;
+        }
+        // Default panels with the same id and display can always be reused.
+        if (isDefault() && newState.isDefault()) {
+            return true;
+        }
+        // A panel cannot be reused if it transitions between default and non-default roles.
+        if (isDefault() != newState.isDefault()) {
+            return false;
+        }
+        // Decor panels can be reused if the panel ID is the same, regardless of panel controller.
+        if (mType == PanelType.DECOR) {
+            return true;
+        }
+        return isSameRole(newState) && isSameController(newState);
+    }
+
+    /**
+     * Checks if this {@code PanelState} has the same role configuration as {@code newState}.
+     *
+     * @param newState The new {@code PanelState} to compare role configuration with.
+     * @return {@code true} if roles match; {@code false} otherwise.
+     */
+    public boolean isSameRole(@NonNull PanelState newState) {
+        return Objects.equals(mRole, newState.mRole);
+    }
+
+    /**
+     * Checks if this {@code PanelState} has the same controller configuration as {@code newState}.
+     *
+     * @param newState The new {@code PanelState} to compare controller configuration with.
+     * @return {@code true} if controller configurations match; {@code false} otherwise.
+     */
+    public boolean isSameController(@NonNull PanelState newState) {
+        PanelControllerMetadata oldMeta = mPanelControllerMetadata;
+        PanelControllerMetadata newMeta = newState.mPanelControllerMetadata;
+        if (oldMeta != null && newMeta != null) {
+            return Objects.equals(oldMeta, newMeta);
+        }
+        if (oldMeta == null && newMeta == null) {
+            return Objects.equals(mPendingControllerId, newState.mPendingControllerId);
+        }
+        return false;
     }
 
     private final List<PendingTransition> mPendingTransitions = new ArrayList<>();
@@ -535,6 +630,7 @@ public class PanelState implements Cloneable {
         private List<Transition> mTransitions = new ArrayList<>();
         private PanelControllerMetadata mPanelControllerMetadata;
         private String mPendingControllerId;
+        private UxRestrictionsState mUxRestrictions;
 
         public Builder(@NonNull String id, @PanelType int type) {
             mId = id;
@@ -604,9 +700,19 @@ public class PanelState implements Cloneable {
             return this;
         }
 
+        /** Sets UX restrictions */
+        public Builder setUxRestrictions(@Nullable UxRestrictionsState uxRestrictions) {
+            mUxRestrictions = uxRestrictions;
+            return this;
+        }
+
         /** Returns the {@link PanelState} instance */
         @NonNull
         public PanelState build() {
+            if (mRole != null && mRole.isDefault() && mType != PanelType.TASK) {
+                throw new IllegalStateException(
+                        "Only TASK panels can have a default role, found type: " + mType);
+            }
             PanelState panelState = new PanelState(mId, mType);
             if (mRole != null) {
                 panelState.setRole(mRole);
@@ -622,6 +728,7 @@ public class PanelState implements Cloneable {
             panelState.setTransitions(mTransitions);
             panelState.setPanelControllerMetadata(mPanelControllerMetadata);
             panelState.setPendingControllerId(mPendingControllerId);
+            panelState.setUxRestrictions(mUxRestrictions);
             return panelState;
         }
     }

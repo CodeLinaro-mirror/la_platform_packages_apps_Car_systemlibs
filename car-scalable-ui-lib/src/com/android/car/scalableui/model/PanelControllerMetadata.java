@@ -25,6 +25,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -129,14 +130,84 @@ public final class PanelControllerMetadata {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         PanelControllerMetadata that = (PanelControllerMetadata) o;
-        return Objects.equals(getConfigurations(), that.getConfigurations())
+        return Objects.equals(getId(), that.getId())
                 && Objects.equals(getBreakPoints(), that.getBreakPoints())
-                && Objects.equals(getId(), that.getId());
+                && areBundlesEqual(getConfigurations(), that.getConfigurations());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getConfigurations(), getBreakPoints(), getId());
+        return Objects.hash(getId(), getBreakPoints(), hashBundle(getConfigurations()));
+    }
+
+    /**
+     * Compares two {@link Bundle} objects by content.
+     *
+     * <p>{@link Bundle} does not implement {@link Object#equals(Object)} and relies on reference
+     * identity by default. This method performs a key-value structural comparison to support value
+     * equality in {@link #equals(Object)}.
+     */
+    private static boolean areBundlesEqual(@Nullable Bundle b1, @Nullable Bundle b2) {
+        if (b1 == b2) return true;
+        if (b1 == null || b2 == null) return false;
+        if (b1.size() != b2.size()) return false;
+        for (String key : b1.keySet()) {
+            if (!b2.containsKey(key)) return false;
+            Object val1 = b1.get(key);
+            Object val2 = b2.get(key);
+            if (!Objects.deepEquals(val1, val2)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Computes an order-independent content hash code for a {@link Bundle}.
+     *
+     * <p>{@link Bundle} does not implement {@link Object#hashCode()} and relies on identity hash
+     * codes by default. This method sums the hashes of all key-value pairs so that distinct bundle
+     * instances with identical contents produce matching hash codes in {@link #hashCode()}.
+     */
+    private static int hashBundle(@Nullable Bundle b) {
+        if (b == null || b.isEmpty()) return 0;
+        int result = 0;
+        for (String key : b.keySet()) {
+            result += Objects.hash(key, deepHashCode(b.get(key)));
+        }
+        return result;
+    }
+
+    private static int deepHashCode(@Nullable Object o) {
+        if (o == null) {
+            return 0;
+        }
+        if (o instanceof Object[]) {
+            return Arrays.deepHashCode((Object[]) o);
+        }
+        if (o instanceof byte[]) {
+            return Arrays.hashCode((byte[]) o);
+        }
+        if (o instanceof short[]) {
+            return Arrays.hashCode((short[]) o);
+        }
+        if (o instanceof int[]) {
+            return Arrays.hashCode((int[]) o);
+        }
+        if (o instanceof long[]) {
+            return Arrays.hashCode((long[]) o);
+        }
+        if (o instanceof char[]) {
+            return Arrays.hashCode((char[]) o);
+        }
+        if (o instanceof float[]) {
+            return Arrays.hashCode((float[]) o);
+        }
+        if (o instanceof double[]) {
+            return Arrays.hashCode((double[]) o);
+        }
+        if (o instanceof boolean[]) {
+            return Arrays.hashCode((boolean[]) o);
+        }
+        return Objects.hashCode(o);
     }
 
     @Nullable
@@ -204,7 +275,20 @@ public final class PanelControllerMetadata {
          */
         public Builder addBreakPoints(List<BreakPoint> breakPoints) {
             mBreakPoints.clear();
-            mBreakPoints.addAll(breakPoints);
+            if (breakPoints != null) {
+                mBreakPoints.addAll(breakPoints);
+            }
+            return this;
+        }
+
+        /**
+         * Adds a {@link BreakPoint} to the metadata being built.
+         *
+         * @param breakPoint The non-null {@link BreakPoint} to add.
+         * @return This {@link Builder} instance for fluent chaining.
+         */
+        public Builder addBreakPoint(@NonNull BreakPoint breakPoint) {
+            mBreakPoints.add(breakPoint);
             return this;
         }
 

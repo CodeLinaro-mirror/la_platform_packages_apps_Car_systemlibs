@@ -104,6 +104,18 @@ public class PanelPool {
     }
 
     /**
+     * Removes and destroys the panel with the given ID from the pool.
+     *
+     * @param id The ID of the panel to remove.
+     */
+    public void removePanel(@NonNull String id) {
+        Panel panel = mPanels.remove(id);
+        if (panel != null) {
+            panel.destroy();
+        }
+    }
+
+    /**
      * Retrieves a panel with the given ID.
      *
      * <p>If a panel with the given ID already exists in the pool, it is returned. Otherwise, return

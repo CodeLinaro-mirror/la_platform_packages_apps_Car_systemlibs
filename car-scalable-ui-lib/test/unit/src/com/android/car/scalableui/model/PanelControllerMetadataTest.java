@@ -71,4 +71,70 @@ public class PanelControllerMetadataTest {
         assertNotNull(list);
         assertEquals(0, list.size());
     }
+
+    @Test
+    public void equalsAndHashCode_identicalMetadata_returnsTrueAndMatchingHash() {
+        PanelControllerMetadata metadata1 = PanelControllerMetadata.builder("testId")
+                .addConfiguration("ControllerName", "com.test.Controller")
+                .addConfiguration("TEST_KEY", "value1")
+                .build();
+
+        PanelControllerMetadata metadata2 = PanelControllerMetadata.builder("testId")
+                .addConfiguration("ControllerName", "com.test.Controller")
+                .addConfiguration("TEST_KEY", "value1")
+                .build();
+
+        assertEquals(metadata1, metadata2);
+        assertEquals(metadata1.hashCode(), metadata2.hashCode());
+    }
+
+    @Test
+    public void equalsAndHashCode_identicalMetadataWithBreakPoints_returnsTrueAndMatchingHash() {
+        BreakPoint bp1 = new BreakPoint.Builder(100, "EVENT_A").build();
+        BreakPoint bp2 = new BreakPoint.Builder(100, "EVENT_A").build();
+
+        PanelControllerMetadata metadata1 = PanelControllerMetadata.builder("testId")
+                .addBreakPoint(bp1)
+                .build();
+        PanelControllerMetadata metadata2 = PanelControllerMetadata.builder("testId")
+                .addBreakPoint(bp2)
+                .build();
+
+        assertEquals(metadata1, metadata2);
+        assertEquals(metadata1.hashCode(), metadata2.hashCode());
+    }
+
+    @Test
+    public void equalsAndHashCode_bundleWithArrayValues_returnsTrueAndMatchingHash() {
+        android.os.Bundle bundle1 = new android.os.Bundle();
+        bundle1.putStringArray("ARRAY_KEY", new String[]{"val1", "val2"});
+        bundle1.putIntArray("INT_ARRAY_KEY", new int[]{1, 2, 3});
+
+        android.os.Bundle bundle2 = new android.os.Bundle();
+        bundle2.putStringArray("ARRAY_KEY", new String[]{"val1", "val2"});
+        bundle2.putIntArray("INT_ARRAY_KEY", new int[]{1, 2, 3});
+
+        PanelControllerMetadata metadata1 = new PanelControllerMetadata(
+                "testId", java.util.List.of(), bundle1);
+        PanelControllerMetadata metadata2 = new PanelControllerMetadata(
+                "testId", java.util.List.of(), bundle2);
+
+        assertEquals(metadata1, metadata2);
+        assertEquals(metadata1.hashCode(), metadata2.hashCode());
+    }
+
+    @Test
+    public void equals_differentBreakPoints_returnsFalse() {
+        BreakPoint bp1 = new BreakPoint.Builder(100, "EVENT_A").build();
+        BreakPoint bp2 = new BreakPoint.Builder(200, "EVENT_A").build();
+
+        PanelControllerMetadata metadata1 = PanelControllerMetadata.builder("testId")
+                .addBreakPoint(bp1)
+                .build();
+        PanelControllerMetadata metadata2 = PanelControllerMetadata.builder("testId")
+                .addBreakPoint(bp2)
+                .build();
+
+        org.junit.Assert.assertNotEquals(metadata1, metadata2);
+    }
 }

@@ -94,11 +94,8 @@ public class PanelStateTest {
     public void testLoadFromXmlResource_decorPanel() {
         XmlModelLoader loader = new XmlModelLoader(mContext);
         PanelState panelState = loader.createPanelState(R.xml.decor_panel_test);
-        Role defaultRole = new Role.Builder().setIsDefault(true).build();
-        panelState.setRole(defaultRole);
 
         assertThat(panelState.getId()).isEqualTo("panel_id");
-        assertTrue(panelState.getRole().isDefault());
         assertThat(panelState.getType()).isEqualTo(PanelType.DECOR);
         assertThat(panelState.getCurrentVariant().getId()).isEqualTo("@" + R.id.variant1);
         Variant variant2 = panelState.getVariant("@" + R.id.variant2);
@@ -351,32 +348,239 @@ public class PanelStateTest {
     }
 
     @Test
-    public void testMatches() {
-        PanelState panelState1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
-        panelState1.setDisplayId(1);
-        Variant variant1 = new Variant("id1", "name1");
-        panelState1.addVariant(variant1);
-
-        PanelState panelState2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
-        panelState2.setDisplayId(1);
-        Variant variant2 = new Variant("id1", "name1");
-        panelState2.addVariant(variant2);
-
-        assertThat(panelState1.matches(panelState2)).isTrue();
-
-        PanelState panelState3 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
-        panelState3.setDisplayId(2); // Different display ID
-        panelState3.addVariant(variant1);
-
-        assertThat(panelState1.matches(panelState3)).isFalse();
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_SCALABLE_UI_MAIN_DISPLAY_CONFIG)
     public void testSetMainDisplayConfig() {
         PanelState panelState = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
                 .setMainDisplayConfig(true)
                 .build();
         assertThat(panelState.isMainDisplayConfig()).isTrue();
+    }
+
+    @Test
+    public void testCancelAnimation_cancelsAndCleansUpListeners() {
+        PanelState state = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        android.animation.Animator mockAnimator =
+                org.mockito.Mockito.mock(android.animation.Animator.class);
+        state.onAnimationStart(mockAnimator);
+
+        state.cancelAnimation();
+
+        org.mockito.Mockito.verify(mockAnimator).removeAllListeners();
+        org.mockito.Mockito.verify(mockAnimator).cancel();
+        assertThat(state.isAnimating()).isFalse();
+    }
+
+    @Test
+    public void testMatches_sameIdTypeAndController_returnsTrue() {
+        PanelControllerMetadata metadata = PanelControllerMetadata.builder("ctrl1")
+                .addConfiguration("ControllerName", "com.test.Controller")
+                .build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setPanelControllerMetadata(metadata);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setPanelControllerMetadata(metadata);
+
+        assertThat(state1.matches(state2)).isTrue();
+    }
+
+    @Test
+    public void testMatches_differentTypeOrController_returnsFalse() {
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.DECOR);
+
+        assertThat(state1.matches(state2)).isFalse();
+    }
+
+    @Test
+    public void testMatches_defaultPanelSameIdAndType_returnsTrue() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setRole(defaultRole);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setRole(defaultRole);
+
+        assertThat(state1.matches(state2)).isTrue();
+    }
+
+    @Test
+    public void testMatches_defaultRoleChanged_returnsFalse() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        Role nonDefaultRole = new Role.Builder().setIsDefault(false).build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setRole(defaultRole);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setRole(nonDefaultRole);
+
+        assertThat(state1.matches(state2)).isFalse();
+    }
+
+    @Test
+    public void testMatches_defaultTaskPanel_returnsTrueRegardlessOfController() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        PanelControllerMetadata metadata1 = PanelControllerMetadata.builder("ctrl1")
+                .addConfiguration("ControllerName", "com.test.Controller1")
+                .build();
+        PanelControllerMetadata metadata2 = PanelControllerMetadata.builder("ctrl2")
+                .addConfiguration("ControllerName", "com.test.Controller2")
+                .build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setRole(defaultRole);
+        state1.setPanelControllerMetadata(metadata1);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setRole(defaultRole);
+        state2.setPanelControllerMetadata(metadata2);
+
+        assertThat(state1.matches(state2)).isTrue();
+    }
+
+    @Test
+    public void testMatches_nonDefaultTaskPanel_differentRole_returnsFalse() {
+        Role role1 = new Role.Builder().setLayoutId(101).build();
+        Role role2 = new Role.Builder().setLayoutId(102).build();
+        PanelControllerMetadata metadata = PanelControllerMetadata.builder("ctrl1")
+                .addConfiguration("ControllerName", "com.test.Controller1")
+                .build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setRole(role1);
+        state1.setPanelControllerMetadata(metadata);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setRole(role2);
+        state2.setPanelControllerMetadata(metadata);
+
+        assertThat(state1.matches(state2)).isFalse();
+    }
+
+    @Test
+    public void testMatches_nonDefaultTaskPanel_sameRoleAndController_returnsTrue() {
+        Role role1 = new Role.Builder().setLayoutId(101).build();
+        Role role2 = new Role.Builder().setLayoutId(101).build();
+        PanelControllerMetadata metadata = PanelControllerMetadata.builder("ctrl1")
+                .addConfiguration("ControllerName", "com.test.Controller1")
+                .build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setRole(role1);
+        state1.setPanelControllerMetadata(metadata);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setRole(role2);
+        state2.setPanelControllerMetadata(metadata);
+
+        assertThat(state1.matches(state2)).isTrue();
+    }
+
+    @Test
+    public void testMatches_decorPanelSameId_returnsTrue() {
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.DECOR);
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.DECOR);
+
+        assertThat(state1.matches(state2)).isTrue();
+    }
+
+    @Test
+    public void testMatches_taskPanelDifferentController_returnsFalse() {
+        PanelControllerMetadata metadata1 = PanelControllerMetadata.builder("ctrl1")
+                .addConfiguration("ControllerName", "com.test.Controller1")
+                .build();
+        PanelControllerMetadata metadata2 = PanelControllerMetadata.builder("ctrl2")
+                .addConfiguration("ControllerName", "com.test.Controller2")
+                .build();
+
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state1.setPanelControllerMetadata(metadata1);
+
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        state2.setPanelControllerMetadata(metadata2);
+
+        assertThat(state1.matches(state2)).isFalse();
+    }
+
+    @Test
+    public void testMatches_systemBarOrHun_returnsFalse() {
+        PanelState state1 = new PanelState(TEST_PANEL_ID, PanelType.SYSTEM_BAR);
+        PanelState state2 = new PanelState(TEST_PANEL_ID, PanelType.SYSTEM_BAR);
+        assertThat(state1.matches(state2)).isFalse();
+
+        PanelState state3 = new PanelState(TEST_PANEL_ID, PanelType.HUN);
+        PanelState state4 = new PanelState(TEST_PANEL_ID, PanelType.HUN);
+        assertThat(state3.matches(state4)).isFalse();
+    }
+
+    @Test
+    public void testMatches_differentDisplayId_returnsFalse() {
+        // Default task panels with different displayIds
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        PanelState default1 = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setRole(defaultRole)
+                .setDisplayId(0)
+                .build();
+        PanelState default2 = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setRole(defaultRole)
+                .setDisplayId(1)
+                .build();
+        assertThat(default1.matches(default2)).isFalse();
+
+        // Non-default task panels with different displayIds
+        Role nonDefaultRole = new Role.Builder().setIsDefault(false).build();
+        PanelState task1 = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setRole(nonDefaultRole)
+                .setDisplayId(0)
+                .build();
+        PanelState task2 = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setRole(nonDefaultRole)
+                .setDisplayId(1)
+                .build();
+        assertThat(task1.matches(task2)).isFalse();
+
+        // Decor panels with different displayIds
+        PanelState decor1 = new PanelState.Builder(TEST_PANEL_ID, PanelType.DECOR)
+                .setDisplayId(0)
+                .build();
+        PanelState decor2 = new PanelState.Builder(TEST_PANEL_ID, PanelType.DECOR)
+                .setDisplayId(1)
+                .build();
+        assertThat(decor1.matches(decor2)).isFalse();
+    }
+
+    @Test
+    public void testBuild_nonTaskPanelWithDefaultRole_throwsIllegalStateException() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        org.junit.Assert.assertThrows(
+                IllegalStateException.class,
+                () -> new PanelState.Builder(TEST_PANEL_ID, PanelType.DECOR)
+                        .setRole(defaultRole)
+                        .build());
+        org.junit.Assert.assertThrows(
+                IllegalStateException.class,
+                () -> new PanelState.Builder(TEST_PANEL_ID, PanelType.SYSTEM_BAR)
+                        .setRole(defaultRole)
+                        .build());
+    }
+
+    @Test
+    public void testSetRole_nonTaskPanelWithDefaultRole_throwsIllegalStateException() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        PanelState state = new PanelState(TEST_PANEL_ID, PanelType.DECOR);
+        org.junit.Assert.assertThrows(
+                IllegalStateException.class,
+                () -> state.setRole(defaultRole));
+    }
+
+    @Test
+    public void testBuild_taskPanelWithDefaultRole_succeeds() {
+        Role defaultRole = new Role.Builder().setIsDefault(true).build();
+        PanelState state = new PanelState.Builder(TEST_PANEL_ID, PanelType.TASK)
+                .setRole(defaultRole)
+                .build();
+        assertThat(state.isDefault()).isTrue();
     }
 }

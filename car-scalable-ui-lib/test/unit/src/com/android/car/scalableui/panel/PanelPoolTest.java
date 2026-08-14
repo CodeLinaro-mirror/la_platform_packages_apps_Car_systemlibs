@@ -161,8 +161,9 @@ public class PanelPoolTest {
         mPanelPool.getOrCreatePanel(idToRemove, PanelType.TASK);
         mPanelPool.getOrCreatePanel(idToKeep, PanelType.TASK);
 
-        mPanelPool.executeOnPanel(idToRemove, Panel::destroy);
+        mPanelPool.removePanel(idToRemove);
 
+        assertThat(mPanelPool.getPanel(idToRemove)).isNull();
         assertThat(mPanelPool.getPanel(idToKeep)).isEqualTo(mockPanelToKeep);
         verify(mockPanelToRemove).destroy();
         verify(mockPanelToKeep, never()).destroy();

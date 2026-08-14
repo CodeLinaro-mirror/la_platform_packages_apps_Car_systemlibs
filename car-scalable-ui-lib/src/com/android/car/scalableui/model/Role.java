@@ -26,7 +26,9 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Objects;
 
 /**
  * Represents the role of a {@code Panel} within the system.
@@ -72,6 +74,22 @@ public class Role {
     @Nullable
     public ComponentName[] getPersistedActivities() {
         return mPersistedActivities;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Role that)) return false;
+        return mLayoutId == that.mLayoutId
+                && mIsDefault == that.mIsDefault
+                && Arrays.equals(mPersistedActivities, that.mPersistedActivities);
+    }
+
+    @Override
+    public int hashCode() {
+        int result = Objects.hash(mLayoutId, mIsDefault);
+        result = 31 * result + Arrays.hashCode(mPersistedActivities);
+        return result;
     }
 
     /** Builder for {@link Role} objects. */

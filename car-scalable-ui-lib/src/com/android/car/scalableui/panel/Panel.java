@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 
 import com.android.car.scalableui.model.PanelControllerMetadata;
 import com.android.car.scalableui.model.Role;
+import com.android.car.scalableui.model.UxRestrictionsState;
 
 import java.io.PrintWriter;
 
@@ -43,6 +44,15 @@ public interface Panel extends AnimatablePanel {
     /** Gets the role value of this panel. */
     @Nullable
     Role getRole();
+
+    /** Gets the UX restrictions configuration of this panel. */
+    @Nullable
+    default UxRestrictionsState getUxRestrictions() {
+        return null;
+    }
+
+    /** Sets the UX restrictions configuration of this panel. */
+    default void setUxRestrictions(@Nullable UxRestrictionsState uxRestrictions) {}
 
     /** Sets the display ID of the panel. */
     void setDisplayId(int displayId);
