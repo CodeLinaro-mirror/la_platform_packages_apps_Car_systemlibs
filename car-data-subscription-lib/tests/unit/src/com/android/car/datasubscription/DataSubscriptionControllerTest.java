@@ -19,10 +19,8 @@ package com.android.car.datasubscription;
 import static android.Manifest.permission.ACCESS_NETWORK_STATE;
 import static android.Manifest.permission.INTERNET;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertTrue;
+import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -129,7 +127,7 @@ public class DataSubscriptionControllerTest {
 
         mController.getTaskStackListener().onTaskMovedToFront(mRunningTaskInfoMock);
 
-        assertFalse(mController.getShouldDisplayReactiveMessage());
+        assertThat(mController.getShouldDisplayReactiveMessage()).isFalse();
     }
 
     @Test
@@ -140,7 +138,7 @@ public class DataSubscriptionControllerTest {
 
         mController.getTaskStackListener().onTaskMovedToFront(mRunningTaskInfoMock);
 
-        assertFalse(mController.getShouldDisplayReactiveMessage());
+        assertThat(mController.getShouldDisplayReactiveMessage()).isFalse();
     }
 
     @Test
@@ -154,7 +152,7 @@ public class DataSubscriptionControllerTest {
 
         mController.getTaskStackListener().onTaskMovedToFront(mRunningTaskInfoMock);
 
-        assertFalse(mController.getShouldDisplayReactiveMessage());
+        assertThat(mController.getShouldDisplayReactiveMessage()).isFalse();
     }
 
     @Test
@@ -191,9 +189,10 @@ public class DataSubscriptionControllerTest {
                 mCallbackCaptor.getAllValues();
 
         // 3. Assert that we captured two distinct callbacks
-        assertEquals(2, capturedCallbacks.size());
-        assertNotSame("Callbacks should be different instances",
-                capturedCallbacks.get(0), capturedCallbacks.get(1));
+        assertThat(capturedCallbacks).hasSize(2);
+        assertWithMessage("Callbacks should be different instances")
+                .that(capturedCallbacks.get(1))
+                .isNotSameInstanceAs(capturedCallbacks.get(0));
     }
 
 
@@ -208,7 +207,7 @@ public class DataSubscriptionControllerTest {
 
         mController.updateShouldDisplayProactiveMessage();
 
-        assertTrue(mController.getShouldDisplayProactiveMessage());
+        assertThat(mController.getShouldDisplayProactiveMessage()).isTrue();
     }
 
     @Test
@@ -227,7 +226,7 @@ public class DataSubscriptionControllerTest {
 
         mController.updateShouldDisplayProactiveMessage();
 
-        assertTrue(mController.getShouldDisplayProactiveMessage());
+        assertThat(mController.getShouldDisplayProactiveMessage()).isTrue();
     }
 
     @Test
@@ -244,7 +243,7 @@ public class DataSubscriptionControllerTest {
 
         mController.updateShouldDisplayProactiveMessage();
 
-        assertFalse(mController.getShouldDisplayProactiveMessage());
+        assertThat(mController.getShouldDisplayProactiveMessage()).isFalse();
     }
 
     @Test
@@ -263,7 +262,7 @@ public class DataSubscriptionControllerTest {
 
         mController.updateShouldDisplayProactiveMessage();
 
-        assertFalse(mController.getShouldDisplayProactiveMessage());
+        assertThat(mController.getShouldDisplayProactiveMessage()).isFalse();
     }
 
     @Test
@@ -280,7 +279,7 @@ public class DataSubscriptionControllerTest {
 
         mController.updateShouldDisplayProactiveMessage();
 
-        assertFalse(mController.getShouldDisplayProactiveMessage());
+        assertThat(mController.getShouldDisplayProactiveMessage()).isFalse();
     }
 
     @Test

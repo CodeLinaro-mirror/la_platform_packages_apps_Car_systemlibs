@@ -16,9 +16,7 @@
 
 package com.android.car.datasubscription;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -62,30 +60,30 @@ public class DataSubscriptionMessageCreatorTest {
     public void getProactiveMessageForStatus_statusInactive_validMessage() {
         String message = mMessageCreator.getProactiveMessageForStatus(0);
 
-        assertNotNull(message);
-        assertEquals(message, mConfigData.get(0).getProactiveMessage());
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(mConfigData.get(0).getProactiveMessage());
     }
 
     @Test
     public void getProactiveMessageForStatus_statusTrial_noMessage() {
         String message = mMessageCreator.getProactiveMessageForStatus(1);
 
-        assertNull(message);
+        assertThat(message).isNull();
     }
 
     @Test
     public void getProactiveMessageForStatus_statusActive_noMessage() {
         String message = mMessageCreator.getProactiveMessageForStatus(2);
 
-        assertNull(message);
+        assertThat(message).isNull();
     }
 
     @Test
     public void getProactiveMessageForStatus_statusExpiringSoonUseDate_validMessage() {
         String message = mMessageCreator.getProactiveMessageForStatus(3);
 
-        assertNotNull(message);
-        assertEquals(message, String.format(mConfigData.get(3).getProactiveMessage(),
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(String.format(mConfigData.get(3).getProactiveMessage(),
                 TEST_EXPIRATION_DATE));
     }
 
@@ -93,8 +91,8 @@ public class DataSubscriptionMessageCreatorTest {
     public void getProactiveMessageForStatus_statusExpiringSoonAndNotUseDate_validMessage() {
         String message = mMessageCreator.getProactiveMessageForStatus(4);
 
-        assertNotNull(message);
-        assertEquals(message, String.format(mConfigData.get(4).getProactiveMessage(),
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(String.format(mConfigData.get(4).getProactiveMessage(),
                 TEST_EXPIRATION_TIME));
     }
 
@@ -102,8 +100,8 @@ public class DataSubscriptionMessageCreatorTest {
     public void getReactiveMessageForStatus_statusInactive_validMessage() {
         String message = mMessageCreator.getReactiveMessageForStatus(0, "App 1");
 
-        assertNotNull(message);
-        assertEquals(message, String.format(mConfigData.get(0)
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(String.format(mConfigData.get(0)
                     .getReactiveMessage(), "App 1"));
 
     }
@@ -113,7 +111,7 @@ public class DataSubscriptionMessageCreatorTest {
         String message = mMessageCreator.getReactiveMessageForStatus(1,
                 "App 1");
 
-        assertNull(message);
+        assertThat(message).isNull();
     }
 
     @Test
@@ -121,15 +119,15 @@ public class DataSubscriptionMessageCreatorTest {
         String message = mMessageCreator.getReactiveMessageForStatus(2,
                 "App 1");
 
-        assertNull(message);
+        assertThat(message).isNull();
     }
 
     @Test
     public void getReactiveMessageForStatus_statusExpiringSoonAndUseDate_validMessage() {
         String message = mMessageCreator.getReactiveMessageForStatus(3, "App 1");
 
-        assertNotNull(message);
-        assertEquals(message, String.format(mConfigData.get(3).getReactiveMessage(),
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(String.format(mConfigData.get(3).getReactiveMessage(),
                 "App 1", TEST_EXPIRATION_DATE));
     }
 
@@ -137,8 +135,8 @@ public class DataSubscriptionMessageCreatorTest {
     public void getReactiveMessageForStatus_statusExpiringSoonAndNotUseDate_validMessage() {
         String message = mMessageCreator.getReactiveMessageForStatus(4, "App 1");
 
-        assertNotNull(message);
-        assertEquals(message, String.format(mConfigData.get(4).getReactiveMessage(),
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(String.format(mConfigData.get(4).getReactiveMessage(),
                 "App 1", TEST_EXPIRATION_TIME));
     }
 
@@ -146,8 +144,8 @@ public class DataSubscriptionMessageCreatorTest {
     public void getUxrPrompt_uxrRequired_validMessage() {
         String message = mMessageCreator.getUxrPrompt(true);
 
-        assertNotNull(message);
-        assertEquals(message, mContext.getResources()
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(mContext.getResources()
                 .getString(R.string.data_subscription_uxr_prompt));
     }
 
@@ -155,8 +153,8 @@ public class DataSubscriptionMessageCreatorTest {
     public void getUxrPrompt_uxrNotRequired_validMessage() {
         String message = mMessageCreator.getUxrPrompt(false);
 
-        assertNotNull(message);
-        assertEquals(message, mContext.getResources()
+        assertThat(message).isNotNull();
+        assertThat(message).isEqualTo(mContext.getResources()
                 .getString(R.string.data_subscription_non_uxr_prompt));
     }
 }
