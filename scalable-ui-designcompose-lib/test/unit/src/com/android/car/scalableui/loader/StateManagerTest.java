@@ -29,7 +29,6 @@ import com.android.car.scalableui.manager.StateManager;
 import com.android.car.scalableui.model.PanelState;
 import com.android.car.scalableui.model.Variant;
 
-import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -72,7 +71,7 @@ public class StateManagerTest {
             // Check that the PanelApp exists, and it has the appropriate variants
             Optional<PanelState> element =
                     states.stream().filter(e -> e.getId().equals("panel_app_grid")).findFirst();
-            Assert.assertTrue(element.isPresent());
+            assertThat(element.isPresent()).isTrue();
             PanelState panelApp = element.get();
             assertThat(panelApp).isNotNull();
             assertThat(panelApp.getVariant("#app-grid=closed")).isNotNull();
@@ -84,17 +83,17 @@ public class StateManagerTest {
             assertThat(closed).isEqualTo(panelApp.getCurrentVariant());
 
             // Check the bounds of one of the variants
-            Assert.assertEquals(1080.0f, closed.getBounds().width(), 1f);
-            Assert.assertEquals(749.0f, closed.getBounds().height(), 1f);
-            Assert.assertEquals(0.0f, closed.getBounds().left, 1f);
-            Assert.assertEquals(1920.0f, closed.getBounds().top, 1f);
+            assertThat((float) closed.getBounds().width()).isWithin(1f).of(1080.0f);
+            assertThat((float) closed.getBounds().height()).isWithin(1f).of(749.0f);
+            assertThat((float) closed.getBounds().left).isWithin(1f).of(0.0f);
+            assertThat((float) closed.getBounds().top).isWithin(1f).of(1920.0f);
 
             // Check other properties of the variant
-            Assert.assertFalse(closed.isVisible());
-            Assert.assertEquals(1.0f, closed.getAlpha(), .01f);
-            Assert.assertEquals(100, closed.getLayer());
+            assertThat(closed.isVisible()).isFalse();
+            assertThat(closed.getAlpha()).isWithin(.01f).of(1.0f);
+            assertThat(closed.getLayer()).isEqualTo(100);
         } catch (DocLoadException | IOException e) {
-            Assert.fail("Failed to load doc: " + e);
+            assertWithMessage("Failed to load doc: " + e).fail();
         }
     }
 }
