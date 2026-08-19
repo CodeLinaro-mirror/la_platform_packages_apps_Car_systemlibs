@@ -134,6 +134,9 @@ public final class ParserUtils {
         }
     }
 
+    private static final Pattern RESOURCE_ID_PATTERN =
+            Pattern.compile("@(?:\\+?id/|\\d+)[a-zA-Z0-9_]*");
+
     /** Extracts the resource entry name from a resource ID string. */
     @NonNull
     public static String getIdName(@NonNull Context context, @NonNull String id) {
@@ -158,6 +161,32 @@ public final class ParserUtils {
             }
         }
         return id;
+    }
+
+    /**
+     * Normalizes resource ID references in a condition expression string to their clean entry
+     * names.
+     *
+     * <p>For example:
+     * <ul>
+     *   <li>{@code "@id/my_panel.@id/my_property"} -> {@code "my_panel.my_property"}</li>
+     *   <li>{@code "@+id/my_panel.@+id/my_property"} -> {@code "my_panel.my_property"}</li>
+     *   <li>{@code "@id/my_property"} -> {@code "my_property"}</li>
+     *   <li>{@code "-@id/my_panel.@id/prop1, @id/prop2"} -> {@code "-my_panel.prop1, prop2"}</li>
+     * </ul>
+     */
+    @NonNull
+    public static String getNormalizedCondition(
+            @NonNull Context context, @NonNull String expr) {
+        Matcher matcher = RESOURCE_ID_PATTERN.matcher(expr);
+        StringBuffer sb = new StringBuffer();
+        while (matcher.find()) {
+            String token = matcher.group();
+            String idName = getIdName(context, token);
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(idName));
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 
     /** Result of parsing display configuration. */

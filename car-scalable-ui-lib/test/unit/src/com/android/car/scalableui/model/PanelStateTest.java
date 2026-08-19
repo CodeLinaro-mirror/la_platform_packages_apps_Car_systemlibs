@@ -583,4 +583,22 @@ public class PanelStateTest {
                 .build();
         assertThat(state.isDefault()).isTrue();
     }
+
+    @Test
+    public void testPropertyManagementAndCopyConstructor() {
+        PanelState panelState = new PanelState(TEST_PANEL_ID, PanelType.TASK);
+        PanelProperty property = new PanelProperty.Builder()
+                .setId("prop")
+                .setPanelId(TEST_PANEL_ID)
+                .build();
+        panelState.addProperty(property);
+
+        assertThat(panelState.getProperties()).hasSize(1);
+        assertThat(panelState.isPropertyActive("prop")).isEqualTo(property.isActive());
+
+        // Copy constructor
+        PanelState copy = new PanelState(panelState);
+        assertThat(copy.getProperties()).hasSize(1);
+        assertThat(copy.isPropertyActive("prop")).isEqualTo(property.isActive());
+    }
 }

@@ -42,6 +42,7 @@ import com.android.car.scalableui.loader.xml.parser.LayerParser;
 import com.android.car.scalableui.loader.xml.parser.OffsetParser;
 import com.android.car.scalableui.loader.xml.parser.PanelControllerParser;
 import com.android.car.scalableui.loader.xml.parser.PanelParser;
+import com.android.car.scalableui.loader.xml.parser.PropertyParser;
 import com.android.car.scalableui.loader.xml.parser.RestartParser;
 import com.android.car.scalableui.loader.xml.parser.ScaleParser;
 import com.android.car.scalableui.loader.xml.parser.SystemBarParser;
@@ -123,6 +124,8 @@ public class CoreParserModule implements ParserModule {
                 new CarUxRestrictionsParser());
         registry.registerChildParser(
                 PanelState.class, VariantParser.VARIANT_TAG, new VariantParser());
+        registry.registerChildParser(
+                PanelState.class, PropertyParser.PROPERTY_TAG, new PropertyParser());
         registry.registerChildParser(
                 PanelState.class,
                 KeyFrameVariantParser.KEY_FRAME_VARIANT_TAG,
