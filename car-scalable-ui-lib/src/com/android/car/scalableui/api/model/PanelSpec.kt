@@ -55,7 +55,7 @@ data class PanelSpec(
     val txName: String? = null
 )
 
-// 1. Create an immutable representation
+// Create an immutable representation
 data class ImmutableRect(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     companion object {
         val EMPTY = ImmutableRect(0, 0, 0, 0)
