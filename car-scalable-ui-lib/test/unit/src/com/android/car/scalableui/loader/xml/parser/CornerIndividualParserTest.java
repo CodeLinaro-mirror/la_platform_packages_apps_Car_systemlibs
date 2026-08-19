@@ -25,7 +25,6 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
 import android.util.DisplayMetrics;
-import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -67,9 +66,7 @@ public class CornerIndividualParserTest {
         when(mResources.getDisplayMetrics()).thenReturn(mMetrics);
 
         DisplayManager displayManager = mock(DisplayManager.class);
-        Display display = mock(Display.class);
         when(mAndroidContext.getSystemService(DisplayManager.class)).thenReturn(displayManager);
-        when(displayManager.getDisplay(anyInt())).thenReturn(display);
         when(displayManager.getDisplay(anyInt())).thenReturn(null);
     }
 
@@ -88,6 +85,24 @@ public class CornerIndividualParserTest {
         assertThat(corner.getTopLeftRadius()).isEqualTo(5);
         assertThat(corner.getTopRightRadius()).isEqualTo(10); // Inherited from radius
         assertThat(corner.getBottomLeftRadius()).isEqualTo(10); // Inherited from radius
+        assertThat(corner.getBottomRightRadius()).isEqualTo(15);
+    }
+
+    @Test
+    public void testParseIndividualCorners_radiusAfterIndividualAttribute() throws Exception {
+        String xml = "<Corner topLeftRadius=\"5\" radius=\"10\" bottomRightRadius=\"15\" />";
+        XmlPullParser parser = XmlPullParserFactory.newInstance().newPullParser();
+        parser.setInput(new StringReader(xml));
+        parser.nextTag();
+
+        Variant.Builder variantBuilder = new Variant.Builder("test_id", "test_idname");
+        mParser.parse(mContext, parser, variantBuilder);
+        Variant variant = variantBuilder.build();
+        Corner corner = variant.getCornerRadius();
+
+        assertThat(corner.getTopLeftRadius()).isEqualTo(5);
+        assertThat(corner.getTopRightRadius()).isEqualTo(10);
+        assertThat(corner.getBottomLeftRadius()).isEqualTo(10);
         assertThat(corner.getBottomRightRadius()).isEqualTo(15);
     }
 }

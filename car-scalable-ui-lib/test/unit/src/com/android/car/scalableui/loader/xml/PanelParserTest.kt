@@ -280,6 +280,74 @@ class PanelParserTest {
         assertThat(panelState.isMainDisplayConfig).isFalse()
     }
 
+    @Test
+    fun parseVariant_withExplicitCorner_overridesDefaultCornerRadius() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <Variant id="base">
+                    <Corner radius="24dp" />
+                </Variant>
+                <Variant id="opened" parent="base" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        val baseVariant = panelState.getVariant("base")!!
+        val openedVariant = panelState.getVariant("opened")!!
+
+        assertThat(baseVariant).isNotNull()
+        assertThat(baseVariant.cornerRadius.topLeftRadius).isGreaterThan(0)
+        assertThat(openedVariant).isNotNull()
+        assertThat(openedVariant.cornerRadius.topLeftRadius)
+            .isEqualTo(baseVariant.cornerRadius.topLeftRadius)
+    }
+
+    @Test
+    fun parseVariant_withExplicitChild0Radius_overridesBaseCornerRadius() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <Variant id="base">
+                    <Corner radius="24dp" />
+                </Variant>
+                <Variant id="opened" parent="base">
+                    <Corner radius="0dp" />
+                </Variant>
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        val baseVariant = panelState.getVariant("base")!!
+        val openedVariant = panelState.getVariant("opened")!!
+
+        assertThat(baseVariant).isNotNull()
+        assertThat(baseVariant.cornerRadius.topLeftRadius).isGreaterThan(0)
+        assertThat(openedVariant).isNotNull()
+        assertThat(openedVariant.cornerRadius.topLeftRadius).isEqualTo(0)
+    }
+
+    @Test
+    fun parseVariant_withIndividualCorners_inheritsIndividualCorners() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <Variant id="base">
+                    <Corner radius="10dp" topLeftRadius="5dp" bottomRightRadius="15dp" />
+                </Variant>
+                <Variant id="opened" parent="base" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        val openedVariant = panelState.getVariant("opened")!!
+
+        assertThat(openedVariant).isNotNull()
+        assertThat(openedVariant.cornerRadius.topLeftRadius).isGreaterThan(0)
+        assertThat(openedVariant.cornerRadius.bottomRightRadius)
+            .isGreaterThan(openedVariant.cornerRadius.topLeftRadius)
+    }
+
     private fun parsePanelState(
         xml: String,
         registerCore: Boolean = false,
