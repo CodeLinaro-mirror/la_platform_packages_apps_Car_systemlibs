@@ -38,20 +38,6 @@ public class CornerIndividualParser implements XmlChildParser<Variant.Builder> {
     private static final AttributeMap<Corner.Builder> ATTRIBUTES =
             AttributeMap.<Corner.Builder>builder()
                     .add(
-                            CornerParser.RADIUS_ATTRIBUTE,
-                            (env, value, builder) -> {
-                                Integer radius =
-                                        ParserUtils.parseDimensionPixelSize(
-                                                env.getContext(),
-                                                env.getValueParser(),
-                                                value,
-                                                env.getDisplayId(),
-                                                false);
-                                if (radius != null) {
-                                    builder.setRadius(radius);
-                                }
-                            })
-                    .add(
                             TOP_LEFT_RADIUS_ATTRIBUTE,
                             (env, value, builder) -> {
                                 Integer radius =
@@ -118,6 +104,19 @@ public class CornerIndividualParser implements XmlChildParser<Variant.Builder> {
         parser.require(XmlPullParser.START_TAG, null, CornerParser.CORNER_TAG);
 
         Corner.Builder cornerBuilder = new Corner.Builder();
+        String radiusAttr = parser.getAttributeValue(null, CornerParser.RADIUS_ATTRIBUTE);
+        if (radiusAttr != null) {
+            Integer radius =
+                    ParserUtils.parseDimensionPixelSize(
+                            env.getContext(),
+                            env.getValueParser(),
+                            radiusAttr,
+                            env.getDisplayId(),
+                            false);
+            if (radius != null) {
+                cornerBuilder.setRadius(radius);
+            }
+        }
         ATTRIBUTES.parse(env, parser, cornerBuilder);
 
         while (parser.next() != XmlPullParser.END_TAG) {
