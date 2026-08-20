@@ -50,6 +50,9 @@ interface PanelTransitionEngine {
 
     /**
      * Commits the calculated [TransactionResult] to the repository, updating the active variants.
+     *
+     * Note: This updates the logical state of the Panel but does not update the specs
+     * to its final state. It is up to the client to forward this state using [updatePanelSpec].
      */
     fun commitTransition(result: TransactionResult)
 
@@ -62,6 +65,19 @@ interface PanelTransitionEngine {
 
     /**
      * Merges a new transition result into an ongoing in-flight transition.
+     *
+     * Instead of calling [endTransition] separately on both the [oldResult] and
+     * the [newResult], this method combines them and returns a single, merged
+     * [TransactionResult]. The client should then call [endTransition] only once
+     * using the newly returned merged result when the combined animations complete.
+     *
+     * Note: This method internally calls [commitTransition] on the newly merged
+     * result to update the repository's active variants before returning it.
+     *
+     * @param oldResult The ongoing transition result that is currently in-flight.
+     * @param newResult The new transition result to be merged.
+     * @param elapsedTime The time elapsed since the [oldResult] transition started.
+     * @return A new merged [TransactionResult] that encapsulates both transitions.
      */
     fun mergeTransitions(
         oldResult: TransactionResult,

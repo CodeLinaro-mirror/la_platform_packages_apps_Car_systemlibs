@@ -249,6 +249,9 @@ public class ResourceValueParser extends BaseValueParser {
             if (resName.startsWith("*")) {
                 resName = resName.substring(1);
             }
+            if (defType != null && resName.startsWith(defType + "/")) {
+                resName = resName.substring(defType.length() + 1);
+            }
             int resId =
                     context.getResources()
                             .getIdentifier(resName, defType, context.getPackageName());
@@ -276,13 +279,22 @@ public class ResourceValueParser extends BaseValueParser {
         try {
             if (value.startsWith("?")) {
                 int attrId = getAttrId(context, value);
-                if (attrId != 0 && context.getTheme().resolveAttribute(attrId, outValue, true)) {
+                if (attrId != 0 && context.getTheme() != null
+                        && context.getTheme().resolveAttribute(attrId, outValue, true)) {
                     return outValue;
                 }
             } else if (value.startsWith("@")) {
                 int resId = getResourceId(context, value, defType);
                 if (resId != 0) {
                     context.getResources().getValue(resId, outValue, true);
+                    if (outValue.type == TypedValue.TYPE_ATTRIBUTE) {
+                        if (context.getTheme() != null
+                                && context.getTheme().resolveAttribute(
+                                        outValue.data, outValue, true)) {
+                            return outValue;
+                        }
+                        return null;
+                    }
                     return outValue;
                 }
             }
@@ -310,6 +322,18 @@ public class ResourceValueParser extends BaseValueParser {
                 attrId = context.getResources().getIdentifier(
                         attrName, null, context.getPackageName());
             }
+            if (attrId == 0) {
+                attrId = context.getResources().getIdentifier(
+                        attrName, "attr", "com.android.car.oem.tokens");
+            }
+            if (attrId == 0) {
+                attrId = context.getResources().getIdentifier(
+                        attrName, "attr", "com.android.oem.tokens");
+            }
+            if (attrId == 0) {
+                attrId = context.getResources().getIdentifier(
+                        attrName, "attr", "android");
+            }
             return attrId;
         } catch (Exception e) {
             Log.w(TAG, "Failed to resolve attribute: " + value, e);
@@ -321,16 +345,6 @@ public class ResourceValueParser extends BaseValueParser {
     private Integer resolveDimensionPixelSize(
             @NonNull Context context, @NonNull TypedValue outValue, int defValue) {
         if (outValue.type == TypedValue.TYPE_DIMENSION) {
-            if (outValue.resourceId != 0) {
-                try {
-                    return context.getResources().getDimensionPixelSize(outValue.resourceId);
-                } catch (Resources.NotFoundException e) {
-                    Log.w(
-                            TAG,
-                            "Failed to resolve dimension resource ID: " + outValue.resourceId,
-                            e);
-                }
-            }
             return TypedValue.complexToDimensionPixelSize(
                     outValue.data, context.getResources().getDisplayMetrics());
         }

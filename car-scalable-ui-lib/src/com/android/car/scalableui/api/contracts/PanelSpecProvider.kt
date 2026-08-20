@@ -35,6 +35,7 @@ interface PanelSpecProvider {
      * @param panelId The unique identifier of the target panel.
      * @throws IllegalArgumentException if the panel id is not registered.
      */
+    @Throws(IllegalArgumentException::class)
     fun getPanelSpecFlow(panelId: String): Flow<PanelSpec>
 
     /**
