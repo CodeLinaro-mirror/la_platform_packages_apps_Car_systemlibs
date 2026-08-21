@@ -215,6 +215,17 @@ public class KeyFrameVariant extends Variant {
     }
 
     /**
+     * Returns the task toolbar bounds for the current fraction.
+     *
+     * @return The task toolbar bounds of the variant.
+     */
+    @Override
+    @NonNull
+    public Rect getTaskToolbarBounds() {
+        return getTaskToolbarBounds(mFraction);
+    }
+
+    /**
      * Returns the scale for the current fraction.
      *
      * @return The scale of the variant.
@@ -321,6 +332,21 @@ public class KeyFrameVariant extends Variant {
         if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
         Function<KeyFrame, Rect> rectFunction =
                 (KeyFrame keyFrame) -> keyFrame.mVariant.getSafeBounds();
+        Rect rect = getFrameRect(rectFunction, fraction);
+        return new Rect(rect.left, rect.top, rect.right, rect.bottom);
+    }
+
+    /**
+     * Returns the interpolated task toolbar bounds for the given fraction.
+     *
+     * @param fraction The fraction value (between 0 and 1).
+     * @return The interpolated task toolbar bounds.
+     */
+    @NonNull
+    private Rect getTaskToolbarBounds(float fraction) {
+        if (mKeyFrames.isEmpty()) throw new IllegalStateException("mKeyFrames cannot be empty");
+        Function<KeyFrame, Rect> rectFunction =
+                (KeyFrame keyFrame) -> keyFrame.mVariant.getTaskToolbarBounds();
         Rect rect = getFrameRect(rectFunction, fraction);
         return new Rect(rect.left, rect.top, rect.right, rect.bottom);
     }
