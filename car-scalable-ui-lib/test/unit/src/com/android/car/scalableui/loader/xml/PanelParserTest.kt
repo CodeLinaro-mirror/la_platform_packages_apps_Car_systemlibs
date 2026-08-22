@@ -154,6 +154,22 @@ class PanelParserTest {
     }
 
     @Test
+    fun parseTaskPanel_withTaskBehavior_parsesClearBackStackPolicyWheneverInvisible() {
+        val xml = """
+            <TaskPanel id="panel_id">
+                <TaskBehavior taskProperties="testProp" newTaskLaunchPolicy="testPolicy" clearBackStackPolicy="WHENEVER_INVISIBLE" />
+            </TaskPanel>
+        """.trimIndent()
+
+        val panelState = parsePanelState(xml, registerCore = true)
+
+        assertThat(panelState).isNotNull()
+        assertThat(panelState.taskBehavior).isNotNull()
+        assertThat(panelState.taskBehavior?.clearBackStackPolicy)
+                .isEqualTo(TaskBehavior.CLEAR_BACK_STACK_POLICY_WHENEVER_INVISIBLE)
+    }
+
+    @Test
     fun parseTaskPanel_withSafeBounds_parsesSafeBounds() {
         val xml = """
             <TaskPanel id="panel_id">

@@ -39,6 +39,17 @@ public class KeyFrameVariantTest {
     }
 
     @Test
+    public void testGetTaskToolbarBounds() {
+        KeyFrameVariant variant = createKeyFrameVariant();
+        variant.setFraction(0.5f); // Interpolate halfway
+
+        Rect taskToolbarBounds = variant.getTaskToolbarBounds();
+
+        // Expected task toolbar bounds are the average of the two keyframe task toolbar bounds
+        assertThat(taskToolbarBounds).isEqualTo(new Rect(5, 10, 15, 20));
+    }
+
+    @Test
     public void testGetInsets() {
         KeyFrameVariant variant = createKeyFrameVariant();
         variant.setFraction(0.5f); // Interpolate halfway
@@ -89,6 +100,7 @@ public class KeyFrameVariantTest {
         KeyFrameVariant variant = new KeyFrameVariant(keyFrameVariantId, keyFrameVariantIdName);
         Variant variant1 = new Variant(variantId1, variantId1Name);
         variant1.setBounds(new Rect(0, 0, 10, 10));
+        variant1.setTaskToolbarBounds(new Rect(0, 0, 10, 10));
         variant1.setInsets(Insets.of(0, 0, 0, 0));
         variant1.setVisibility(false);
         variant1.setAlpha(0.0f);
@@ -96,6 +108,7 @@ public class KeyFrameVariantTest {
 
         Variant variant2 = new Variant(variantId2, variantId2Name);
         variant2.setBounds(new Rect(10, 20, 20, 30));
+        variant2.setTaskToolbarBounds(new Rect(10, 20, 20, 30));
         variant2.setInsets(Insets.of(0, 10, 10, 20));
         variant2.setVisibility(true);
         variant2.setAlpha(1.0f);
