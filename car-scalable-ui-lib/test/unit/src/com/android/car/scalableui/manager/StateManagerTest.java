@@ -18,10 +18,13 @@ package com.android.car.scalableui.manager;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,15 +35,21 @@ import static org.mockito.Mockito.when;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.graphics.Insets;
 import android.graphics.Rect;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.car.scalableui.model.Corner;
 import com.android.car.scalableui.model.Event;
 import com.android.car.scalableui.model.KeyFrameVariant;
+import com.android.car.scalableui.model.PanelProperty;
+import com.android.car.scalableui.model.PanelPropertyEvent;
+import com.android.car.scalableui.model.PanelPropertyExpression;
 import com.android.car.scalableui.model.PanelState;
 import com.android.car.scalableui.model.PanelTransaction;
 import com.android.car.scalableui.model.PanelType;
+import com.android.car.scalableui.model.Scale;
 import com.android.car.scalableui.model.Transition;
 import com.android.car.scalableui.model.Variant;
 import com.android.car.scalableui.panel.Panel;
@@ -80,7 +89,8 @@ public class StateManagerTest {
     @Test
     public void testHandleEvent_withTransition() {
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockFromVariant = mock(Variant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
         Variant mockToVariant = mock(Variant.class);
@@ -95,7 +105,7 @@ public class StateManagerTest {
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant())
                 .thenReturn(new Variant.Builder(TO_VARIANT_ID, TEST_PANEL_NAME).build());
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         Animator mockAnimator = mock(Animator.class);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class)))
                 .thenReturn(mockAnimator);
@@ -113,7 +123,7 @@ public class StateManagerTest {
     @Test
     public void testHandleEvent_withoutTransition() {
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(null);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(null);
         StateManager.getInstance().getPanelStates().put(TEST_PANEL_ID, panelState);
 
         Panel mockPanel = mock(Panel.class);
@@ -134,7 +144,8 @@ public class StateManagerTest {
     @Test
     public void testHandleEvent_noVariantChange() {
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockFromVariant = mock(Variant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
         Variant mockToVariant = mock(Variant.class);
@@ -148,7 +159,7 @@ public class StateManagerTest {
         when(delegate.createPanel(any(), anyInt())).thenReturn(mockPanel);
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant()).thenReturn(mockFromVariant);
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         Animator mockAnimator = mock(Animator.class);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class)))
                 .thenReturn(mockAnimator);
@@ -166,7 +177,8 @@ public class StateManagerTest {
     @Test
     public void testHandleEvent_keyFrameVariant() {
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockFromVariant = mock(KeyFrameVariant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
         Variant mockToVariant = mock(Variant.class);
@@ -180,7 +192,7 @@ public class StateManagerTest {
         when(delegate.createPanel(any(), anyInt())).thenReturn(mockPanel);
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant()).thenReturn(mockToVariant);
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         Animator mockAnimator = mock(Animator.class);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class)))
                 .thenReturn(mockAnimator);
@@ -200,7 +212,8 @@ public class StateManagerTest {
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
         Variant mockFromVariant = mock(Variant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockVariant = mock(Variant.class);
         when(mockVariant.getId()).thenReturn(TO_VARIANT_ID);
         panelState.addVariant(mockVariant);
@@ -213,7 +226,7 @@ public class StateManagerTest {
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant())
                 .thenReturn(new Variant.Builder(TO_VARIANT_ID, TEST_PANEL_NAME).build());
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class))).thenReturn(null);
 
         StateManager.handleEvent(TEST_EVENT);
@@ -239,15 +252,20 @@ public class StateManagerTest {
 
         doReturn(transition1)
                 .when(panelState)
-                .getTransition(argThat(event -> event.getId().equals(TEST_EVENT.getId())));
-        doReturn(transition2)
-                .when(panelState)
-                .getTransition(argThat(event -> event.getId().equals(TEST_EVENT_2.getId())));
+                .getTransition(
+                        argThat(event -> event.getId().equals(TEST_EVENT.getId())),
+                        any(), any());
         doReturn(transition2)
                 .when(panelState)
                 .getTransition(
                         argThat(event -> event.getId().equals(TEST_EVENT_2.getId())),
-                        argThat(variant -> variant.getId().equals(TO_VARIANT_ID)));
+                        any(), any());
+        doReturn(transition2)
+                .when(panelState)
+                .getTransition(
+                        argThat(event -> event.getId().equals(TEST_EVENT_2.getId())),
+                        argThat(variant -> variant.getId().equals(TO_VARIANT_ID)),
+                        any());
 
         when(panelState.getCurrentVariant()).thenReturn(currentVariant);
         Variant mockToVariant = mock(Variant.class);
@@ -287,15 +305,20 @@ public class StateManagerTest {
                 .thenReturn(mockAnimator);
         doReturn(transition1)
                 .when(panelState)
-                .getTransition(argThat(event -> event.getId().equals(TEST_EVENT.getId())));
-        doReturn(null)
-                .when(panelState)
-                .getTransition(argThat(event -> event.getId().equals(TEST_EVENT_2.getId())));
+                .getTransition(
+                        argThat(event -> event.getId().equals(TEST_EVENT.getId())),
+                        any(), any());
         doReturn(null)
                 .when(panelState)
                 .getTransition(
                         argThat(event -> event.getId().equals(TEST_EVENT_2.getId())),
-                        argThat(variant -> variant.getId().equals(TO_VARIANT_ID)));
+                        any(), any());
+        doReturn(null)
+                .when(panelState)
+                .getTransition(
+                        argThat(event -> event.getId().equals(TEST_EVENT_2.getId())),
+                        argThat(variant -> variant.getId().equals(TO_VARIANT_ID)),
+                        any());
         Variant mockFromVariant = mock(Variant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
         Variant mockToVariant = mock(Variant.class);
@@ -389,7 +412,8 @@ public class StateManagerTest {
         TestPanelStateObserver observer = new TestPanelStateObserver();
         StateManager.getInstance().addPanelStateObserver(observer);
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockFromVariant = mock(Variant.class);
         when(panelState.getCurrentVariant()).thenReturn(mockFromVariant);
         Variant mockVariant = mock(Variant.class);
@@ -404,7 +428,7 @@ public class StateManagerTest {
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant())
                 .thenReturn(new Variant.Builder(TO_VARIANT_ID, TEST_PANEL_NAME).build());
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         Animator mockAnimator = mock(Animator.class);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class)))
                 .thenReturn(mockAnimator);
@@ -426,7 +450,8 @@ public class StateManagerTest {
         TestPanelStateObserver observer = new TestPanelStateObserver();
         StateManager.getInstance().addPanelStateObserver(observer);
         PanelState panelState = spy(new PanelState(TEST_PANEL_ID, PanelType.TASK));
-        when(panelState.getTransition(any(Event.class))).thenReturn(mock(Transition.class));
+        when(panelState.getTransition(any(Event.class), any(), any()))
+                .thenReturn(mock(Transition.class));
         Variant mockVariant = mock(Variant.class);
         when(mockVariant.getId()).thenReturn(TO_VARIANT_ID);
         panelState.addVariant(mockVariant);
@@ -440,7 +465,7 @@ public class StateManagerTest {
         Transition mockTransition = mock(Transition.class);
         when(mockTransition.getToVariant())
                 .thenReturn(new Variant.Builder(TO_VARIANT_ID, TEST_PANEL_NAME).build());
-        when(panelState.getTransition(any(Event.class))).thenReturn(mockTransition);
+        when(panelState.getTransition(any(Event.class), any(), any())).thenReturn(mockTransition);
         when(mockTransition.getAnimator(any(Panel.class), any(Variant.class))).thenReturn(null);
 
         PanelTransaction panelTransaction = StateManager.handleEvent(TEST_EVENT);
@@ -551,6 +576,59 @@ public class StateManagerTest {
         verify(mockAnimator).cancel();
     }
 
+    @Test
+    public void testHandleEvents_propertyCascading() {
+        Variant p1Open = new Variant.Builder("open", TEST_PANEL_NAME).build();
+        PanelState panel1 = new PanelState.Builder("panel1", PanelType.TASK)
+                .addVariant(p1Open)
+                .setDefaultVariant("open")
+                .build();
+
+        PanelProperty prop1 = new PanelProperty.Builder()
+                .setId("prop1")
+                .setPanelId("panel1")
+                .setDefaultValue(false)
+                .addEnableEvent(TEST_EVENT)
+                .build();
+        panel1.addProperty(prop1);
+
+        Variant p2Open = new Variant.Builder("open", TEST_PANEL_NAME).build();
+        Variant p2Closed = new Variant.Builder("closed", TEST_PANEL_NAME).build();
+        PanelState panel2 = new PanelState.Builder("panel2", PanelType.TASK)
+                .addVariant(p2Open)
+                .addVariant(p2Closed)
+                .setDefaultVariant("open")
+                .build();
+
+        PanelPropertyEvent triggerEvent = new PanelPropertyEvent.Builder()
+                .setProperty("panel1.prop1", "panel2")
+                .build();
+
+        Transition transition = new Transition.Builder(p2Open, p2Closed)
+                .addEvent(triggerEvent)
+                .setEnableCondition(PanelPropertyExpression.parse("panel1.prop1", "panel2"))
+                .build();
+        panel2.addTransition(transition);
+
+        StateManager.getInstance().getPanelStates().put("panel1", panel1);
+        StateManager.getInstance().getPanelStates().put("panel2", panel2);
+
+        Panel mockPanel1 = mock(Panel.class);
+        Panel mockPanel2 = mock(Panel.class);
+        stubMockPanel(mockPanel1);
+        stubMockPanel(mockPanel2);
+
+        PanelPool.PanelCreatorDelegate delegate = mock(PanelPool.PanelCreatorDelegate.class);
+        PanelPool.getInstance().setDelegate(delegate);
+        when(delegate.createPanel(eq("panel1"), anyInt())).thenReturn(mockPanel1);
+        when(delegate.createPanel(eq("panel2"), anyInt())).thenReturn(mockPanel2);
+
+        StateManager.handleEvent(TEST_EVENT);
+
+        assertTrue(panel1.isPropertyActive("prop1"));
+        assertEquals("closed", panel2.getCurrentVariant().getId());
+    }
+
     private static class TestPanelStateObserver implements StateManager.PanelStateObserver {
         private boolean mOnBeforePanelStateChangedCalled = false;
         private boolean mOnPanelStateChangedCalled = false;
@@ -566,5 +644,13 @@ public class StateManagerTest {
                 Set<String> changedPanelIds, Map<String, PanelState> panelStates) {
             mOnPanelStateChangedCalled = true;
         }
+    }
+
+    private void stubMockPanel(Panel mockPanel) {
+        when(mockPanel.getBounds()).thenReturn(new Rect());
+        when(mockPanel.getCornerRadius()).thenReturn(Corner.DEFAULT_CORNER);
+        when(mockPanel.getInsets()).thenReturn(Insets.NONE);
+        when(mockPanel.getScale()).thenReturn(Scale.DEFAULT_SCALE);
+        when(mockPanel.getTaskToolbarBounds()).thenReturn(new Rect());
     }
 }
