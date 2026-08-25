@@ -31,6 +31,8 @@ import com.android.car.scalableui.metrics.MetricsHelper;
 import com.android.car.scalableui.model.Event;
 import com.android.car.scalableui.model.GravityVariant;
 import com.android.car.scalableui.model.KeyFrameVariant;
+import com.android.car.scalableui.model.PanelPropertyEvent;
+import com.android.car.scalableui.model.PanelPropertyProvider;
 import com.android.car.scalableui.model.PanelState;
 import com.android.car.scalableui.model.PanelTransaction;
 import com.android.car.scalableui.model.Transition;
@@ -40,9 +42,11 @@ import com.android.car.scalableui.panel.PanelPool;
 import com.android.internal.jank.InteractionJankMonitor;
 
 import java.io.PrintWriter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -72,6 +76,13 @@ public class StateManager {
     private static final Object mPanelStatesWriteLock = new Object();
 
     private final Map<String, PanelState> mPanelStates = new ConcurrentHashMap<>();
+    private final Map<String, PanelState> mPanelStatesSnapshot = new ConcurrentHashMap<>();
+
+    private static final int MAX_PROPERTY_CASCADES = 10;
+    private static final PanelPropertyProvider PROPERTY_PROVIDER = (pId, propId) -> {
+        PanelState ps = getInstance().mPanelStates.get(pId);
+        return ps != null && ps.isPropertyActive(propId);
+    };
 
     private static final MetricsHelper sMetricsHelper = new MetricsHelper(
             InteractionJankMonitor.getInstance(),
@@ -112,7 +123,7 @@ public class StateManager {
         return getInstance().getPanelStates().entrySet().stream()
                 .collect(Collectors.toMap(
                         Map.Entry::getKey,
-                        entry -> entry.getValue().clone()
+                        entry -> new PanelState(entry.getValue())
                 ));
     }
 
@@ -188,13 +199,36 @@ public class StateManager {
             Log.e(TAG, "No events provided");
             return panelTransactionBuilder.build();
         }
-        panelTransactionBuilder.setTransactionEvents(events);
         HashSet<String> changedPanelIds = new HashSet<>();
         List<Event> appliedEvents = new ArrayList<>();
-        // Make a ShallowCopy of the currentPanelStates.
-        Map<String, PanelState> currentPanelStatesCopy;
+        List<Event> effectiveEvents = new ArrayList<>(events);
         synchronized (mPanelStatesWriteLock) {
-            currentPanelStatesCopy = getCurrentPanelStatesCopy();
+            Map<String, PanelState> preEventPanelStates = getCurrentPanelStatesCopy();
+            getInstance().mPanelStatesSnapshot.clear();
+            getInstance().mPanelStatesSnapshot.putAll(preEventPanelStates);
+
+            boolean didPropertiesChange = updateProperties(
+                    preEventPanelStates, getInstance().getPanelStates(), events);
+            logIfDebuggable(() -> "Did properties change? " + didPropertiesChange);
+            if (didPropertiesChange) {
+                Map<String, PanelState> postEventPanelStates = getInstance().getPanelStates();
+                PanelPropertyEvent propertyEvent = new PanelPropertyEvent.Builder()
+                        .setPropertyProviders(
+                                (pId, propId) -> {
+                                    PanelState ps = preEventPanelStates.get(pId);
+                                    return ps != null && ps.isPropertyActive(propId);
+                                },
+                                (pId, propId) -> {
+                                    PanelState ps = postEventPanelStates.get(pId);
+                                    return ps != null && ps.isPropertyActive(propId);
+                                }
+                        ).build();
+                logIfDebuggable(() -> "Adding property event: " + propertyEvent);
+                effectiveEvents.add(propertyEvent);
+            }
+
+            panelTransactionBuilder.setTransactionEvents(effectiveEvents);
+
             for (PanelState panelState : getInstance().getPanelStates().values()) {
                 if (panelState == null) {
                     Log.e(TAG, "panel state is null");
@@ -212,7 +246,7 @@ public class StateManager {
                 }
 
                 Pair<Transition, Event> toApply = getTransitionForEvents(
-                        panelState, events, prevTransition);
+                        panelState, effectiveEvents, prevTransition, PROPERTY_PROVIDER);
                 if (toApply == null) {
                     logIfDebuggable(() -> "No transition for " + panelState.getId());
                     panelTransactionBuilder.addLockedPanelId(panelState.getId());
@@ -300,9 +334,9 @@ public class StateManager {
         PanelTransaction panelTransaction = panelTransactionBuilder.build();
         if (sMetricsHelper != null && !appliedEvents.isEmpty()) {
             sMetricsHelper.recordJankCuj(appliedEvents, panelTransaction.getAnimators(),
-                    currentPanelStatesCopy, getInstance().getPanelStates());
+                    getInstance().mPanelStatesSnapshot, getInstance().getPanelStates());
         }
-        return panelTransactionBuilder.build();
+        return panelTransaction;
     }
 
     /**
@@ -311,16 +345,21 @@ public class StateManager {
      * return null if no Event is applying a Transition.
      */
     @Nullable
-    private static Pair<Transition, Event> getTransitionForEvents(@NonNull PanelState state,
-            @NonNull List<Event> events, @Nullable Transition prevTransition) {
+    private static Pair<Transition, Event> getTransitionForEvents(
+            @NonNull PanelState state,
+            @NonNull List<Event> events,
+            @Nullable Transition prevTransition,
+            @NonNull PanelPropertyProvider propertyProvider) {
         Transition transition = prevTransition;
         Event appliedEvent = null;
         for (Event event : events) {
             Transition newTransition;
             if (transition != null) {
-                newTransition = state.getTransition(event, transition.getToVariant());
+                newTransition = state.getTransition(
+                        event, transition.getToVariant(), propertyProvider);
             } else {
-                newTransition = state.getTransition(event);
+                newTransition = state.getTransition(
+                        event, state.getCurrentVariant(), propertyProvider);
             }
             if (newTransition != null) {
                 transition = newTransition;
@@ -569,5 +608,39 @@ public class StateManager {
             }
             return !Collections.disjoint(mPanelIds, changedPanelIds);
         }
+    }
+
+    /**
+     * Updates all property definitions across the given panel states against the given events,
+     * cascading property change events up to a safe limit.
+     */
+    private static boolean updateProperties(
+            @NonNull Map<String, PanelState> preEventPanelStates,
+            @NonNull Map<String, PanelState> panelStates,
+            @NonNull List<Event> initialEvents) {
+        Deque<Event> eventsStack = new ArrayDeque<>(initialEvents);
+        int iterations = 0;
+        boolean anyPropertyChanged = false;
+
+        PanelPropertyProvider oldProvider = (pId, propId) -> {
+            PanelState ps = preEventPanelStates.get(pId);
+            return ps != null && ps.isPropertyActive(propId);
+        };
+        PanelPropertyProvider newProvider = (pId, propId) -> {
+            PanelState ps = panelStates.get(pId);
+            return ps != null && ps.isPropertyActive(propId);
+        };
+
+        while (!eventsStack.isEmpty() && iterations < MAX_PROPERTY_CASCADES * panelStates.size()) {
+            Event e = eventsStack.pop();
+            for (PanelState panel : panelStates.values()) {
+                for (PanelPropertyEvent pe : panel.updateProperty(e, oldProvider, newProvider)) {
+                    eventsStack.push(pe);
+                    anyPropertyChanged = true;
+                }
+            }
+            iterations++;
+        }
+        return anyPropertyChanged;
     }
 }

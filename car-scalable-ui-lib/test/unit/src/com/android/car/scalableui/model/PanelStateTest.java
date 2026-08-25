@@ -282,6 +282,7 @@ public class PanelStateTest {
                         variant1,
                         variant2,
                         Collections.singletonList(TEST_EVENT),
+                        PanelPropertyExpression.EMPTY,
                         null,
                         0,
                         0,

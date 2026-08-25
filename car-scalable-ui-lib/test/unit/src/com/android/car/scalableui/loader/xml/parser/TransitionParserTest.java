@@ -32,6 +32,7 @@ import com.android.car.scalableui.loader.xml.XmlParserRegistry;
 import com.android.car.scalableui.model.Event;
 import com.android.car.scalableui.model.PanelState;
 import com.android.car.scalableui.model.PanelType;
+import com.android.car.scalableui.model.Transition;
 import com.android.car.scalableui.model.Variant;
 import com.android.car.scalableui.panel.PanelPool;
 
@@ -236,6 +237,42 @@ public class TransitionParserTest {
         assertThat(panelState.getTransition(new Event.Builder("test_event").build())).isNotNull();
         assertThat(panelState.getTransition(new Event.Builder("test_event").build())
                 .getToVariant().getId()).isEqualTo("closed");
+    }
+
+    @Test
+    public void parse_transitionWithWhenCondition_setsWhenCondition() throws Exception {
+        String xml =
+                """
+                <SystemBar id="nav" defaultVariant="open" type="navigation">
+                    <Variant id="open">
+                        <Visibility isVisible="true"/>
+                    </Variant>
+                    <Variant id="closed">
+                        <Visibility isVisible="false"/>
+                    </Variant>
+                    <Property id="isVisible" defaultValue="true"/>
+                    <Transitions>
+                        <Transition
+                            onEvent="test_event"
+                            onCondition="isVisible,-isCall"
+                            toVariant="closed"/>
+                    </Transitions>
+                </SystemBar>""";
+
+        XmlPullParser parser = createParser(xml);
+        parser.nextTag();
+
+        SystemBarParser systemBarParser = new SystemBarParser();
+        PanelState panelState = systemBarParser.parseTag(mContext, parser);
+
+        Event event = new Event.Builder("test_event").build();
+        Transition transition = panelState.getTransition(
+                event, panelState.getCurrentVariant(), (pId, cId) -> "isVisible".equals(cId));
+        assertThat(transition).isNotNull();
+        assertThat(transition.getEnableCondition().evaluate((pId, cId) -> "isVisible".equals(cId)))
+                .isTrue();
+        assertThat(transition.getEnableCondition().evaluate((pId, cId) -> "isCall".equals(cId)))
+                .isFalse();
     }
 
     private XmlPullParser createParser(String xml) throws XmlPullParserException, IOException {
