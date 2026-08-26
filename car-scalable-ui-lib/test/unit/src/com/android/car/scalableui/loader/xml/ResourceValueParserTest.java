@@ -415,14 +415,10 @@ public class ResourceValueParserTest {
     }
 
     @Test
-    public void testParseDimensionPixelSize_fallbackTokenPackage() {
+    public void testParseDimensionPixelSize_themeAttributeInHostPackage() {
         int attrId = 779;
         String attrName = "oemShapeCornerMedium";
-        // Not found in host package, but found in com.android.car.oem.tokens
-        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(attrName, null, "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(
-                attrName, "attr", "com.android.car.oem.tokens")).thenReturn(attrId);
+        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(attrId);
 
         Resources.Theme theme = mock(Resources.Theme.class);
         when(mContext.getTheme()).thenReturn(theme);
@@ -501,51 +497,15 @@ public class ResourceValueParserTest {
     }
 
     @Test
-    public void testParseDimensionPixelSize_fallbackTokenPackage_comAndroidOemTokens() {
-        int attrId = 781;
-        String attrName = "oemShapeCornerSmall";
-        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(attrName, null, "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(attrName, "attr", "com.android.car.oem.tokens"))
-                .thenReturn(0);
-        when(mResources.getIdentifier(
-                attrName, "attr", "com.android.oem.tokens")).thenReturn(attrId);
-
-        Resources.Theme theme = mock(Resources.Theme.class);
-        when(mContext.getTheme()).thenReturn(theme);
-        doAnswer(
-                        invocation -> {
-                            TypedValue tv = invocation.getArgument(1);
-                            tv.type = TypedValue.TYPE_DIMENSION;
-                            tv.resourceId = 0;
-                            tv.data =
-                                    (8 << TypedValue.COMPLEX_MANTISSA_SHIFT)
-                                            | TypedValue.COMPLEX_UNIT_DIP;
-                            return true;
-                        })
-                .when(theme)
-                .resolveAttribute(eq(attrId), any(TypedValue.class), eq(true));
-
-        DisplayMetrics metrics = new DisplayMetrics();
-        metrics.density = 1.0f;
-        when(mResources.getDisplayMetrics()).thenReturn(metrics);
-
-        assertThat(mParser.parseDimensionPixelSize(mContext, "?attr/" + attrName, 0))
-                .isEqualTo(8);
-    }
-
-    @Test
-    public void testParseDimensionPixelSize_fallbackTokenPackage_android() {
+    public void testParseDimensionPixelSize_explicitPackagePrefix() {
         int attrId = 782;
         String attrName = "dialogCornerRadius";
-        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(attrName, null, "com.example.package")).thenReturn(0);
-        when(mResources.getIdentifier(attrName, "attr", "com.android.car.oem.tokens"))
-                .thenReturn(0);
-        when(mResources.getIdentifier(attrName, "attr", "com.android.oem.tokens"))
+        when(mResources.getIdentifier(
+                        "android:attr/dialogCornerRadius", "attr", "com.example.package"))
                 .thenReturn(0);
         when(mResources.getIdentifier(
-                attrName, "attr", "android")).thenReturn(attrId);
+                        "android:attr/dialogCornerRadius", null, "com.example.package"))
+                .thenReturn(attrId);
 
         Resources.Theme theme = mock(Resources.Theme.class);
         when(mContext.getTheme()).thenReturn(theme);
@@ -566,8 +526,34 @@ public class ResourceValueParserTest {
         metrics.density = 1.0f;
         when(mResources.getDisplayMetrics()).thenReturn(metrics);
 
-        assertThat(mParser.parseDimensionPixelSize(mContext, "?attr/" + attrName, 0))
+        assertThat(mParser.parseDimensionPixelSize(mContext, "?android:attr/" + attrName, 0))
                 .isEqualTo(4);
+    }
+
+    @Test
+    public void testParseFloat_dimensionResource() {
+        int dimenResId = 1238;
+        String dimenName = "test_alpha_dimen";
+        when(mResources.getIdentifier(dimenName, "dimen", "com.example.package"))
+                .thenReturn(dimenResId);
+
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_DIMENSION;
+                            tv.data = (16 << TypedValue.COMPLEX_MANTISSA_SHIFT)
+                                    | TypedValue.COMPLEX_UNIT_DIP;
+                            return null;
+                        })
+                .when(mResources)
+                .getValue(eq(dimenResId), any(TypedValue.class), eq(true));
+
+        DisplayMetrics metrics = new DisplayMetrics();
+        metrics.density = 1.0f;
+        when(mResources.getDisplayMetrics()).thenReturn(metrics);
+
+        assertThat(mParser.parseFloat(mContext, "@dimen/" + dimenName, 0f))
+                .isEqualTo(16.0f);
     }
 
     @Test
@@ -579,5 +565,187 @@ public class ResourceValueParserTest {
 
         assertThat(mParser.parseDimensionPixelSize(mContext, "?attr/" + attrName, 12))
                 .isEqualTo(12);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_compiledHexResourceId() {
+        int resId = 0x7f070123;
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_DIMENSION;
+                            tv.data =
+                                    (28 << TypedValue.COMPLEX_MANTISSA_SHIFT)
+                                            | TypedValue.COMPLEX_UNIT_DIP;
+                            return null;
+                        })
+                .when(mResources)
+                .getValue(eq(resId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseDimensionPixelSize(mContext, "@0x7f070123", 0)).isEqualTo(28);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_chainedAttributeResolution() {
+        int attrOemId = 1001;
+        int attrBaseId = 1002;
+        String attrName = "oemShapeCornerExtraLarge";
+
+        when(mResources.getIdentifier(attrName, "attr", "com.example.package"))
+                .thenReturn(attrOemId);
+
+        Resources.Theme theme = mock(Resources.Theme.class);
+        when(mContext.getTheme()).thenReturn(theme);
+
+        // 1st hop: oemShapeCornerExtraLarge -> attrBaseId (TYPE_ATTRIBUTE)
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_ATTRIBUTE;
+                            tv.data = attrBaseId;
+                            return true;
+                        })
+                .when(theme)
+                .resolveAttribute(eq(attrOemId), any(TypedValue.class), eq(true));
+
+        // 2nd hop: attrBaseId -> 28dp (TYPE_DIMENSION)
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_DIMENSION;
+                            tv.data =
+                                    (28 << TypedValue.COMPLEX_MANTISSA_SHIFT)
+                                            | TypedValue.COMPLEX_UNIT_DIP;
+                            return true;
+                        })
+                .when(theme)
+                .resolveAttribute(eq(attrBaseId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseDimensionPixelSize(mContext, "?attr/" + attrName, 0)).isEqualTo(28);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_compiledDecimalResourceId() {
+        int resId = 2131234567;
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_DIMENSION;
+                            tv.data =
+                                    (16 << TypedValue.COMPLEX_MANTISSA_SHIFT)
+                                            | TypedValue.COMPLEX_UNIT_DIP;
+                            return null;
+                        })
+                .when(mResources)
+                .getValue(eq(resId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseDimensionPixelSize(mContext, "@2131234567", 0)).isEqualTo(16);
+    }
+
+    @Test
+    public void testParseDimensionPixelSize_rroFallbackResolution() {
+        int rroAttrId = 0x10030002;
+        int hostAttrId = 0x7f0408ab;
+        String attrEntryName = "oemShapeCornerExtraLarge";
+
+        Resources.Theme theme = mock(Resources.Theme.class);
+        when(mContext.getTheme()).thenReturn(theme);
+
+        // Initial resolve with RRO ID fails on host theme
+        when(theme.resolveAttribute(eq(rroAttrId), any(TypedValue.class), eq(true)))
+                .thenReturn(false);
+
+        // Fallback to entry name
+        when(mResources.getResourceEntryName(rroAttrId)).thenReturn(attrEntryName);
+        when(mResources.getIdentifier(attrEntryName, "attr", "com.example.package"))
+                .thenReturn(hostAttrId);
+
+        // Resolving host attribute ID succeeds with 28dp
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_DIMENSION;
+                            tv.data =
+                                    (28 << TypedValue.COMPLEX_MANTISSA_SHIFT)
+                                            | TypedValue.COMPLEX_UNIT_DIP;
+                            return true;
+                        })
+                .when(theme)
+                .resolveAttribute(eq(hostAttrId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseDimensionPixelSize(mContext, "?268632066", 0)).isEqualTo(28);
+    }
+
+    @Test
+    public void testParseColor_themeAttributeColorRange() {
+        int attrId = 888;
+        String attrName = "oemColorPrimary";
+        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(attrId);
+
+        Resources.Theme theme = mock(Resources.Theme.class);
+        when(mContext.getTheme()).thenReturn(theme);
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_INT_COLOR_ARGB8;
+                            tv.resourceId = 0;
+                            tv.data = Color.GREEN;
+                            return true;
+                        })
+                .when(theme)
+                .resolveAttribute(eq(attrId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseColor(mContext, "?attr/" + attrName)).isEqualTo(Color.GREEN);
+    }
+
+    @Test
+    public void testParseColor_themeAttributeStringColor() {
+        int attrId = 889;
+        String attrName = "oemColorCustom";
+        when(mResources.getIdentifier(attrName, "attr", "com.example.package")).thenReturn(attrId);
+
+        Resources.Theme theme = mock(Resources.Theme.class);
+        when(mContext.getTheme()).thenReturn(theme);
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_STRING;
+                            tv.resourceId = 0;
+                            tv.string = "#0000FF";
+                            return true;
+                        })
+                .when(theme)
+                .resolveAttribute(eq(attrId), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseColor(mContext, "?attr/" + attrName)).isEqualTo(Color.BLUE);
+    }
+
+    @Test
+    public void testParseFloat_compiledDecimalAndHex() {
+        int resIdDec = 2131234567;
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_FLOAT;
+                            tv.data = Float.floatToIntBits(0.75f);
+                            return null;
+                        })
+                .when(mResources)
+                .getValue(eq(resIdDec), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseFloat(mContext, "@2131234567", 0.0f)).isEqualTo(0.75f);
+
+        int resIdHex = 0x7f040001;
+        doAnswer(
+                        invocation -> {
+                            TypedValue tv = invocation.getArgument(1);
+                            tv.type = TypedValue.TYPE_FLOAT;
+                            tv.data = Float.floatToIntBits(0.5f);
+                            return null;
+                        })
+                .when(mResources)
+                .getValue(eq(resIdHex), any(TypedValue.class), eq(true));
+
+        assertThat(mParser.parseFloat(mContext, "@0x7f040001", 0.0f)).isEqualTo(0.5f);
     }
 }
