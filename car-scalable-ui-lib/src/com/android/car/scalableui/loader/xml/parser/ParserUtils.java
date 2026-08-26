@@ -136,6 +136,7 @@ public final class ParserUtils {
 
     private static final Pattern RESOURCE_ID_PATTERN =
             Pattern.compile("@(?:\\+?id/|\\d+)[a-zA-Z0-9_]*");
+    private static final Pattern NUMERIC_ID_PATTERN = Pattern.compile("^@(\\d+)$");
 
     /** Extracts the resource entry name from a resource ID string. */
     @NonNull
@@ -146,13 +147,12 @@ public final class ParserUtils {
             return id.substring(4);
         }
 
-        Pattern pattern = Pattern.compile("^@(\\d+)$");
-        Matcher matcher = pattern.matcher(id);
+        Matcher matcher = NUMERIC_ID_PATTERN.matcher(id);
         if (matcher.find() && matcher.groupCount() >= 1) {
             String idName = matcher.group(1);
             if (idName != null && !idName.isEmpty()) {
                 try {
-                    int resourceId = Integer.parseInt(idName);
+                    int resourceId = (int) Long.parseLong(idName);
                     return context.getResources().getResourceEntryName(resourceId);
                 } catch (NumberFormatException
                         | Resources.NotFoundException e) {
@@ -232,14 +232,14 @@ public final class ParserUtils {
     public static DisplayMetrics getDisplayMetricsForDisplay(
             @NonNull Context context, int displayId) {
         DisplayManager displayManager = context.getSystemService(DisplayManager.class);
-        Display display = displayManager.getDisplay(displayId);
-        DisplayMetrics metrics = new DisplayMetrics();
-        if (display != null) {
-            display.getRealMetrics(metrics);
-        } else {
-            context.getResources().getDisplayMetrics();
-            return context.getResources().getDisplayMetrics();
+        if (displayManager != null) {
+            Display display = displayManager.getDisplay(displayId);
+            if (display != null) {
+                DisplayMetrics metrics = new DisplayMetrics();
+                display.getRealMetrics(metrics);
+                return metrics;
+            }
         }
-        return metrics;
+        return context.getResources().getDisplayMetrics();
     }
 }
