@@ -235,9 +235,17 @@ public final class ParserUtils {
         if (displayManager != null) {
             Display display = displayManager.getDisplay(displayId);
             if (display != null) {
-                DisplayMetrics metrics = new DisplayMetrics();
-                display.getRealMetrics(metrics);
-                return metrics;
+                try {
+                    // Do not optimize with context.getDisplayId() == displayId: in secondary
+                    // MUMD SystemUI, the Application context's display ID is updated via
+                    // updateDisplay(), but its Resources are not recreated and still reflect
+                    // the default display.
+                    return context.createDisplayContext(display)
+                            .getResources()
+                            .getDisplayMetrics();
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to create display context for display: " + displayId, e);
+                }
             }
         }
         return context.getResources().getDisplayMetrics();

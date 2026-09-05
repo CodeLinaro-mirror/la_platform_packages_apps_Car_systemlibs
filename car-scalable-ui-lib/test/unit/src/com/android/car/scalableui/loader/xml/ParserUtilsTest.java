@@ -242,4 +242,23 @@ public class ParserUtilsTest {
                 mContext, "(@id/panel1.@id/prop1 | @id/panel2.@id/prop2)"))
                 .isEqualTo("(panel1.prop1 | panel2.prop2)");
     }
+
+    @Test
+    public void testGetDisplayMetricsForDisplay_usesDisplayContext() {
+        DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
+        android.view.Display display = mock(android.view.Display.class);
+        Context displayContext = mock(Context.class);
+        Resources displayResources = mock(Resources.class);
+        DisplayMetrics displayMetrics = new DisplayMetrics();
+        displayMetrics.widthPixels = 800;
+        displayMetrics.heightPixels = 600;
+
+        when(displayManager.getDisplay(2)).thenReturn(display);
+        when(mContext.createDisplayContext(display)).thenReturn(displayContext);
+        when(displayContext.getResources()).thenReturn(displayResources);
+        when(displayResources.getDisplayMetrics()).thenReturn(displayMetrics);
+
+        assertThat(ParserUtils.getDisplayMetricsForDisplay(mContext, 2))
+                .isEqualTo(displayMetrics);
+    }
 }
